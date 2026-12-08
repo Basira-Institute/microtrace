@@ -2,12 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/theme/app_theme.dart';
 import '../../app/theme/app_tokens.dart';
 import '../../app/theme/app_typography.dart';
+import '../../app/theme/theme_provider.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/utils/haptics.dart';
 import '../../core/widgets/ai_mark.dart';
 import '../../core/widgets/app_icon_button.dart';
+import '../../core/widgets/folder_card.dart';
 import '../../core/widgets/metric_tile.dart';
 import '../../core/widgets/scientific_card.dart';
 import '../../core/widgets/section_header.dart';
@@ -177,6 +180,23 @@ class DashboardScreen extends ConsumerWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
+                  AppIconButton(
+                    icon: t.isDark
+                        ? Icons.light_mode_outlined
+                        : Icons.dark_mode_outlined,
+                    tooltip: t.isDark
+                        ? 'Switch to Daylight mode'
+                        : 'Switch to Darkroom mode',
+                    onPressed: () {
+                      Haptics.select();
+                      ref
+                          .read(themeModeProvider.notifier)
+                          .setTheme(
+                            t.isDark ? AppThemeMode.light : AppThemeMode.dark,
+                          );
+                    },
+                  ),
+                  const SizedBox(width: 8),
                   AppIconButton(
                     tooltip: 'Local AI copilot',
                     onPressed: () => context.push('/assistant'),
@@ -402,9 +422,10 @@ class _SessionRow extends StatelessWidget {
         ? session.images.first.assetPath
         : null;
 
-    return ScientificCard(
+    return FolderCard(
       onTap: onTap,
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+      tabColor: t.pillSurface,
       child: Row(
         children: [
           ClipRRect(

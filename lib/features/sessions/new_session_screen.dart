@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/theme/app_colors.dart';
+import '../../app/theme/app_tokens.dart';
 import '../../app/theme/app_typography.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/widgets/scientific_app_bar.dart';
@@ -109,6 +110,7 @@ class _NewSessionScreenState extends ConsumerState<NewSessionScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
+    final t = context.tokens;
     final textPrimary = isDark
         ? AppColors.darkTextPrimary
         : AppColors.lightTextPrimary;
@@ -367,7 +369,8 @@ class _NewSessionScreenState extends ConsumerState<NewSessionScreen> {
             FilledButton(
               onPressed: _handleSubmit,
               style: FilledButton.styleFrom(
-                backgroundColor: AppColors.signalDeep,
+                backgroundColor: t.accent,
+                foregroundColor: t.onAccent,
                 padding: const EdgeInsets.symmetric(vertical: 16),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(8),
@@ -384,7 +387,7 @@ class _NewSessionScreenState extends ConsumerState<NewSessionScreen> {
                       child: Text(
                         'PROCEED TO CAPTURE WORKSPACE',
                         style: AppTypography.technicalMono(
-                          Colors.white,
+                          t.onAccent,
                           fontSize: 13,
                           weight: FontWeight.w700,
                         ),

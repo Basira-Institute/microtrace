@@ -33,23 +33,30 @@ class AppIconButton extends StatelessWidget {
       child: Stack(
         clipBehavior: Clip.none,
         children: [
-          Material(
-            color: t.surfaceHigh.withValues(alpha: t.isDark ? 0.7 : 1),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(size / 2.8),
-              side: BorderSide(color: t.border),
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              onTap: onPressed == null
-                  ? null
-                  : () {
-                      Haptics.tap();
-                      onPressed!();
-                    },
-              child:
-                  child ??
-                  Icon(icon, size: 20, color: color ?? t.textSecondary),
+          Positioned.fill(
+            child: Material(
+              color: t.surface,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+                side: BorderSide(
+                  color: t.isDark
+                      ? t.inkBorder
+                      : t.inkBorder.withValues(alpha: 0.25),
+                  width: 1.3,
+                ),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: onPressed == null
+                    ? null
+                    : () {
+                        Haptics.tap();
+                        onPressed!();
+                      },
+                child:
+                    child ??
+                    Icon(icon, size: 20, color: color ?? t.textSecondary),
+              ),
             ),
           ),
           if (showDot)

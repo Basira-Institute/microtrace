@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/theme/app_colors.dart';
+import '../../app/theme/app_tokens.dart';
 import '../../app/theme/app_typography.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/widgets/microscopy_image_view.dart';
@@ -104,6 +105,7 @@ class _AnalysisWorkspaceScreenState
 
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
+    final t = context.tokens;
     final textPrimary = isDark
         ? AppColors.darkTextPrimary
         : AppColors.lightTextPrimary;
@@ -422,7 +424,8 @@ class _AnalysisWorkspaceScreenState
                       );
                     },
                     style: FilledButton.styleFrom(
-                      backgroundColor: AppColors.signalDeep,
+                      backgroundColor: t.accent,
+                      foregroundColor: t.onAccent,
                       padding: const EdgeInsets.symmetric(vertical: 14),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(8),
@@ -439,7 +442,7 @@ class _AnalysisWorkspaceScreenState
                             child: Text(
                               'OPEN SCIENTIFIC REVIEW & SIGN-OFF',
                               style: AppTypography.technicalMono(
-                                Colors.white,
+                                t.onAccent,
                                 fontSize: 12,
                                 weight: FontWeight.w700,
                               ),
@@ -458,7 +461,8 @@ class _AnalysisWorkspaceScreenState
                   ? null
                   : () => _startInference(image, session),
               style: FilledButton.styleFrom(
-                backgroundColor: AppColors.signalDeep,
+                backgroundColor: t.accent,
+                foregroundColor: t.onAccent,
                 padding: const EdgeInsets.symmetric(vertical: 16),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(8),
@@ -475,7 +479,7 @@ class _AnalysisWorkspaceScreenState
                       child: Text(
                         'EXECUTE ON-DEVICE MODEL INFERENCE',
                         style: AppTypography.technicalMono(
-                          Colors.white,
+                          t.onAccent,
                           fontSize: 13,
                           weight: FontWeight.w700,
                         ),

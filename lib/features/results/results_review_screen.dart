@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/theme/app_colors.dart';
+import '../../app/theme/app_tokens.dart';
 import '../../app/theme/app_typography.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/widgets/microscopy_image_view.dart';
@@ -155,6 +156,7 @@ class _ResultsReviewScreenState extends ConsumerState<ResultsReviewScreen> {
 
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
+    final t = context.tokens;
     final textPrimary = isDark
         ? AppColors.darkTextPrimary
         : AppColors.lightTextPrimary;
@@ -467,7 +469,8 @@ class _ResultsReviewScreenState extends ConsumerState<ResultsReviewScreen> {
           FilledButton(
             onPressed: _saveReview,
             style: FilledButton.styleFrom(
-              backgroundColor: AppColors.signalDeep,
+              backgroundColor: t.accent,
+              foregroundColor: t.onAccent,
               padding: const EdgeInsets.symmetric(vertical: 16),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(8),
@@ -484,7 +487,7 @@ class _ResultsReviewScreenState extends ConsumerState<ResultsReviewScreen> {
                     child: Text(
                       'RECORD VERIFICATION DECISION',
                       style: AppTypography.technicalMono(
-                        Colors.white,
+                        t.onAccent,
                         fontSize: 13,
                         weight: FontWeight.w700,
                       ),

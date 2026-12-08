@@ -113,8 +113,8 @@ class _SessionHistoryScreenState extends ConsumerState<SessionHistoryScreen> {
                       onSelected: (_) {
                         Haptics.select();
                         setState(
-                          () => _selectedStatusFilter =
-                              SessionStatus.inProgress,
+                          () =>
+                              _selectedStatusFilter = SessionStatus.inProgress,
                         );
                       },
                     ),
@@ -125,20 +125,17 @@ class _SessionHistoryScreenState extends ConsumerState<SessionHistoryScreen> {
                       onSelected: (_) {
                         Haptics.select();
                         setState(
-                          () =>
-                              _selectedStatusFilter = SessionStatus.completed,
+                          () => _selectedStatusFilter = SessionStatus.completed,
                         );
                       },
                     ),
                     FilterChip(
-                      selected:
-                          _selectedStatusFilter == SessionStatus.reviewed,
+                      selected: _selectedStatusFilter == SessionStatus.reviewed,
                       label: const Text('REVIEWED'),
                       onSelected: (_) {
                         Haptics.select();
                         setState(
-                          () =>
-                              _selectedStatusFilter = SessionStatus.reviewed,
+                          () => _selectedStatusFilter = SessionStatus.reviewed,
                         );
                       },
                     ),
@@ -217,8 +214,7 @@ class _SessionHistoryScreenState extends ConsumerState<SessionHistoryScreen> {
                                   StatusBadge(
                                     label: session.status.displayName,
                                     type:
-                                        session.status ==
-                                            SessionStatus.reviewed
+                                        session.status == SessionStatus.reviewed
                                         ? BadgeType.pass
                                         : (session.status ==
                                                   SessionStatus.completed

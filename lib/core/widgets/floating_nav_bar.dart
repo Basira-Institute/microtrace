@@ -66,12 +66,11 @@ class FloatingNavBar extends StatelessWidget {
               height: 70,
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
               decoration: BoxDecoration(
-                color: t.surface.withValues(alpha: t.isDark ? 0.78 : 0.86),
+                color: t.surface.withValues(alpha: t.isDark ? 0.86 : 0.94),
                 borderRadius: BorderRadius.circular(26),
                 border: Border.all(
-                  color: t.isDark
-                      ? Colors.white.withValues(alpha: 0.07)
-                      : t.border,
+                  color: t.isDark ? t.inkBorder : t.borderStrong,
+                  width: 1.2,
                 ),
               ),
               child: Row(
@@ -127,13 +126,11 @@ class _NavDestination extends StatelessWidget {
             curve: Curves.easeOutCubic,
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
             decoration: BoxDecoration(
-              color: Colors.transparent,
-              borderRadius: BorderRadius.circular(19),
+              color: selected ? t.pillSurface : Colors.transparent,
+              borderRadius: BorderRadius.circular(18),
               border: Border.all(
-                color: selected
-                    ? t.accent.withValues(alpha: 0.75)
-                    : Colors.transparent,
-                width: 1.2,
+                color: selected ? t.inkBorder : Colors.transparent,
+                width: 1.5,
               ),
             ),
             child: Column(
@@ -146,7 +143,9 @@ class _NavDestination extends StatelessWidget {
                   child: Icon(
                     item.icon,
                     size: selected ? 22 : 21,
-                    color: selected ? t.accent : t.textMuted,
+                    color: selected
+                        ? (t.isDark ? t.accent : t.textPrimary)
+                        : t.textMuted,
                   ),
                 ),
                 const SizedBox(height: 3),
@@ -155,15 +154,18 @@ class _NavDestination extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style:
-                      AppTypography.caption(selected ? t.accent : t.textMuted)
-                          .copyWith(
-                            fontSize: 10,
-                            fontWeight: selected
-                                ? FontWeight.w600
-                                : FontWeight.w500,
-                            letterSpacing: 0.1,
-                            height: 1.0,
-                          ),
+                      AppTypography.caption(
+                        selected
+                            ? (t.isDark ? t.accent : t.textPrimary)
+                            : t.textMuted,
+                      ).copyWith(
+                        fontSize: 10,
+                        fontWeight: selected
+                            ? FontWeight.w700
+                            : FontWeight.w500,
+                        letterSpacing: 0.1,
+                        height: 1.0,
+                      ),
                 ),
               ],
             ),

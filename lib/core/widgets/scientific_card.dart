@@ -23,7 +23,7 @@ class ScientificCard extends StatelessWidget {
     this.onTap,
     this.borderColor,
     this.backgroundColor,
-    this.borderWidth = 1.0,
+    this.borderWidth = 1.5,
     this.borderRadius = 20.0,
     this.glow = false,
   });
@@ -32,7 +32,7 @@ class ScientificCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.tokens;
     final base = backgroundColor ?? t.surface;
-    final border = borderColor ?? t.border;
+    final border = borderColor ?? t.inkBorder;
 
     final content = Container(
       padding: padding,
