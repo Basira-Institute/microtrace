@@ -180,17 +180,17 @@ class ModelRepositoryNotifier extends Notifier<ModelRepositoryState> {
     return [
       ModelInstallation(
         modelId: 'mycology_patch_classifier',
-        name: 'MobileNetV3-Mycology-Patch',
-        version: '0.1.0-alpha',
+        name: 'MobileNetV3-Small-DeFungi',
+        version: '0.2.0-fp16',
         moduleId: 'module_mycology_v1',
-        runtime: 'LiteRT CompiledModel (Float16 CPU/GPU)',
+        runtime: 'LiteRT Interpreter (Float16 GPU/NNAPI/CPU)',
         taskType: 'Image Classification (224 × 224)',
-        sizeBytes: 15518924, // ~14.8 MB
+        sizeBytes: 3091876, // 3.09 MB
         sha256Checksum:
-            'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
+            '33399ce36fcbf76146fabeec81846d7371ad1cba1c0d03a670924f75c311479c',
         isInstalled: true,
         installedAt: DateTime.now().subtract(const Duration(days: 7)),
-        accuracyReport: 'Accuracy: 91.8%, Macro-F1: 0.906 on DeFungi 5-class benchmark split.',
+        accuracyReport: 'Test Acc: 62.3%, Macro-F1: 0.597 (Val: 0.677) on specimen-grouped DeFungi (UCI #773).',
         inputDimensions: '224 × 224 × 3 RGB [0..1 Normalized]',
       ),
       ModelInstallation(

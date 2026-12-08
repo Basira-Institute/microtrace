@@ -13,7 +13,7 @@ import '../../core/widgets/status_badge.dart';
 import '../../shared/models/analysis_run.dart';
 import '../../shared/models/microscopy_image.dart';
 import '../../shared/models/session.dart';
-import '../../shared/services/mock_inference_service.dart';
+import '../../shared/services/litert_inference_service.dart';
 import '../../shared/services/model_repository.dart';
 import '../../shared/services/session_repository.dart';
 
@@ -34,7 +34,7 @@ class AnalysisWorkspaceScreen extends ConsumerStatefulWidget {
 
 class _AnalysisWorkspaceScreenState
     extends ConsumerState<AnalysisWorkspaceScreen> {
-  final _inferenceService = MockLiteRTInferenceService();
+  final _inferenceService = LiteRtInferenceService();
 
   bool _isAnalyzing = false;
   double _progress = 0.0;

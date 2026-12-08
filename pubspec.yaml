@@ -48,6 +48,7 @@ dependencies:
   printing: ^5.15.1
   camera: ^0.12.2
   image: ^4.13.1
+  crypto: ^3.0.6
 
 dev_dependencies:
   flutter_test:
@@ -78,6 +79,7 @@ flutter:
   assets:
     - assets/sample_images/
     - assets/branding/
+    - assets/models/
 
   # Instrument typography (bundled for offline-first operation)
   fonts:
