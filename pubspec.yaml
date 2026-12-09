@@ -80,6 +80,7 @@ flutter:
     - assets/sample_images/
     - assets/branding/
     - assets/models/
+    - assets/pets/
 
   # Instrument typography (bundled for offline-first operation)
   fonts:

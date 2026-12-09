@@ -342,31 +342,10 @@ class _EmptyState extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Center(
-                  child: Container(
-                    width: 92,
-                    height: 92,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: Color.alphaBlend(
-                        t.accent.withValues(alpha: 0.10),
-                        t.surface,
-                      ),
-                      border: Border.all(
-                        color: t.accent.withValues(alpha: 0.22),
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: t.accent.withValues(alpha: 0.16),
-                          blurRadius: 52,
-                          spreadRadius: 8,
-                        ),
-                      ],
-                    ),
-                    child: const Center(child: AiCompanionAvatar(size: 62)),
-                  ),
+                const Center(
+                  child: AiCompanionAvatar(size: 104, interactive: true),
                 ),
-                const SizedBox(height: 26),
+                const SizedBox(height: 18),
                 Text(
                   'Hi there,',
                   textAlign: TextAlign.center,

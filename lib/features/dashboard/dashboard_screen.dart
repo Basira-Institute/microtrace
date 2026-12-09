@@ -14,6 +14,7 @@ import '../../core/widgets/metric_tile.dart';
 import '../../core/widgets/scientific_card.dart';
 import '../../core/widgets/section_header.dart';
 import '../../core/widgets/status_badge.dart';
+import '../../core/widgets/swipeable_folder_card.dart';
 import '../../shared/models/analysis_run.dart';
 import '../../shared/models/session.dart';
 import '../../shared/services/session_repository.dart';
@@ -69,7 +70,9 @@ class DashboardScreen extends ConsumerWidget {
                 Row(
                   children: [
                     Expanded(
+                      flex: 3,
                       child: MetricTile(
+                        horizontal: true,
                         label: 'Sessions',
                         value: '${sessions.length}',
                         subtitle: 'Logged offline',
@@ -78,10 +81,11 @@ class DashboardScreen extends ConsumerWidget {
                     ),
                     const SizedBox(width: 12),
                     Expanded(
+                      flex: 2,
                       child: MetricTile(
                         label: 'Fields',
                         value: '$totalFields',
-                        subtitle: 'Captured images',
+                        subtitle: 'Captured',
                         icon: Icons.filter_center_focus_rounded,
                         accentColor: t.accent,
                       ),
@@ -92,22 +96,24 @@ class DashboardScreen extends ConsumerWidget {
                 Row(
                   children: [
                     Expanded(
+                      flex: 2,
                       child: MetricTile(
                         label: 'Pending',
                         value: '$pendingReviews',
-                        subtitle: 'Awaiting sign-off',
+                        subtitle: 'Sign-off',
                         icon: Icons.rate_review_outlined,
                         accentColor: pendingReviews > 0 ? t.warning : t.success,
                       ),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
+                      flex: 3,
                       child: MetricTile(
+                        horizontal: true,
                         label: 'Storage',
                         value: Formatters.formatBytes(storage.totalBytes),
                         subtitle: 'Images & models',
                         icon: Icons.sd_storage_outlined,
-                        onTap: () => showSettingsSheet(context),
                       ),
                     ),
                   ],
@@ -156,9 +162,16 @@ class DashboardScreen extends ConsumerWidget {
                   for (final session in sessions.take(3))
                     Padding(
                       padding: const EdgeInsets.only(bottom: 10),
-                      child: _SessionRow(
-                        session: session,
-                        onTap: () => context.push('/session/${session.id}'),
+                      child: SwipeableSessionFolder(
+                        key: ValueKey('dash_swipe_session_${session.id}'),
+                        onEdit: () =>
+                            showEditSessionSheet(context, ref, session),
+                        onDelete: () =>
+                            confirmDeleteSession(context, ref, session),
+                        child: _SessionRow(
+                          session: session,
+                          onTap: () => context.push('/session/${session.id}'),
+                        ),
                       ),
                     ),
                 const SizedBox(height: 18),

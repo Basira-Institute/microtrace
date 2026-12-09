@@ -13,12 +13,9 @@ class FloatingNavItem {
   const FloatingNavItem({required this.icon, required this.label});
 }
 
-/// Floating glass capsule navigation bar.
-///
-/// Sits above the scroll surface so content glides underneath it. The active
-/// destination gets a soft accent pill, a filled icon variant and a heavier
-/// label — the only motion is a 220ms size/color settle.
-class FloatingNavBar extends StatelessWidget {
+/// Floating glass capsule navigation bar with a sliding active pill and
+/// horizontal scrub/slide gesture support across destinations.
+class FloatingNavBar extends StatefulWidget {
   final int selectedIndex;
   final ValueChanged<int> onTap;
   final List<FloatingNavItem> items;
@@ -29,6 +26,23 @@ class FloatingNavBar extends StatelessWidget {
     required this.onTap,
     required this.items,
   });
+
+  @override
+  State<FloatingNavBar> createState() => _FloatingNavBarState();
+}
+
+class _FloatingNavBarState extends State<FloatingNavBar> {
+  void _handleSlide(double localDx, double totalWidth) {
+    if (totalWidth <= 0 || widget.items.isEmpty) return;
+    final clamped = localDx.clamp(0.0, totalWidth - 0.01);
+    final targetIndex = (clamped / totalWidth * widget.items.length)
+        .floor()
+        .clamp(0, widget.items.length - 1);
+    if (targetIndex != widget.selectedIndex) {
+      Haptics.select();
+      widget.onTap(targetIndex);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -66,28 +80,68 @@ class FloatingNavBar extends StatelessWidget {
               height: 70,
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
               decoration: BoxDecoration(
-                color: t.surface.withValues(alpha: t.isDark ? 0.86 : 0.94),
+                color: t.surface.withValues(alpha: t.isDark ? 0.88 : 0.94),
                 borderRadius: BorderRadius.circular(26),
                 border: Border.all(
                   color: t.isDark ? t.inkBorder : t.borderStrong,
                   width: 1.2,
                 ),
               ),
-              child: Row(
-                children: [
-                  for (var i = 0; i < items.length; i++)
-                    Expanded(
-                      child: _NavDestination(
-                        item: items[i],
-                        selected: i == selectedIndex,
-                        onTap: () {
-                          if (i == selectedIndex) return;
-                          Haptics.select();
-                          onTap(i);
-                        },
-                      ),
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final count = widget.items.length;
+                  final itemWidth = count > 0
+                      ? constraints.maxWidth / count
+                      : 0.0;
+
+                  return GestureDetector(
+                    behavior: HitTestBehavior.translucent,
+                    onHorizontalDragStart: (d) =>
+                        _handleSlide(d.localPosition.dx, constraints.maxWidth),
+                    onHorizontalDragUpdate: (d) =>
+                        _handleSlide(d.localPosition.dx, constraints.maxWidth),
+                    child: Stack(
+                      children: [
+                        // Sliding active pill indicator
+                        if (count > 0)
+                          AnimatedPositioned(
+                            duration: const Duration(milliseconds: 240),
+                            curve: Curves.easeOutCubic,
+                            left: widget.selectedIndex * itemWidth,
+                            top: 0,
+                            bottom: 0,
+                            width: itemWidth,
+                            child: Container(
+                              decoration: BoxDecoration(
+                                color: t.pillSurface,
+                                borderRadius: BorderRadius.circular(18),
+                                border: Border.all(
+                                  color: t.isDark ? t.accent : t.inkBorder,
+                                  width: 1.5,
+                                ),
+                              ),
+                            ),
+                          ),
+                        Row(
+                          children: [
+                            for (var i = 0; i < count; i++)
+                              Expanded(
+                                child: _NavDestination(
+                                  item: widget.items[i],
+                                  selected: i == widget.selectedIndex,
+                                  onTap: () {
+                                    if (i == widget.selectedIndex) return;
+                                    Haptics.select();
+                                    widget.onTap(i);
+                                  },
+                                ),
+                              ),
+                          ],
+                        ),
+                      ],
                     ),
-                ],
+                  );
+                },
               ),
             ),
           ),
@@ -120,24 +174,14 @@ class _NavDestination extends StatelessWidget {
         color: Colors.transparent,
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(19),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 220),
-            curve: Curves.easeOutCubic,
+          borderRadius: BorderRadius.circular(18),
+          child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
-            decoration: BoxDecoration(
-              color: selected ? t.pillSurface : Colors.transparent,
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(
-                color: selected ? t.inkBorder : Colors.transparent,
-                width: 1.5,
-              ),
-            ),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 AnimatedScale(
-                  scale: selected ? 1.0 : 0.96,
+                  scale: selected ? 1.04 : 0.96,
                   duration: const Duration(milliseconds: 220),
                   curve: Curves.easeOutCubic,
                   child: Icon(

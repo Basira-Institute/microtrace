@@ -2,16 +2,19 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/theme/app_tokens.dart';
+import '../../app/theme/app_typography.dart';
+import '../../shared/services/pet_companion_provider.dart';
 import '../utils/haptics.dart';
+import 'pet_sprite_view.dart';
 
-/// Animated MICROTRACE AI companion peeking from the right screen edge.
+/// Interactive animated anime AI companion peeking from the right screen edge.
 ///
-/// Inspired by tactile lab mascots: pulses and blinks periodically, can be
-/// dragged vertically along the edge, and opens the Local AI Copilot when tapped
-/// or pulled inward.
-class AiEdgeCompanion extends StatefulWidget {
+/// Idles and waves periodically, walks/jogs when dragged along the edge, and
+/// jumps happily before opening the Local AI Copilot when tapped or pulled in.
+class AiEdgeCompanion extends ConsumerStatefulWidget {
   final VoidCallback onOpen;
   final double initialTop;
 
@@ -22,43 +25,65 @@ class AiEdgeCompanion extends StatefulWidget {
   });
 
   @override
-  State<AiEdgeCompanion> createState() => _AiEdgeCompanionState();
+  ConsumerState<AiEdgeCompanion> createState() => _AiEdgeCompanionState();
 }
 
-class _AiEdgeCompanionState extends State<AiEdgeCompanion>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller;
-  Timer? _pulseTimer;
+class _AiEdgeCompanionState extends ConsumerState<AiEdgeCompanion> {
+  Timer? _behaviorTimer;
+  Timer? _moodTimer;
   late double _topOffset;
   double _dragPullX = 0.0;
   bool _triggeredOnDrag = false;
+  PetAnimState _anim = PetAnimState.idle;
+  int _cycleCount = 0;
 
   @override
   void initState() {
     super.initState();
     _topOffset = widget.initialTop;
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 950),
-    );
-    _pulseTimer = Timer.periodic(const Duration(milliseconds: 2600), (_) {
-      if (mounted && !_controller.isAnimating) {
-        _controller.forward(from: 0.0);
+    _behaviorTimer = Timer.periodic(const Duration(milliseconds: 3400), (_) {
+      if (!mounted ||
+          _anim == PetAnimState.jog ||
+          _anim == PetAnimState.walkLeft) {
+        return;
+      }
+      _cycleCount++;
+      setState(() {
+        _anim = switch (_cycleCount % 4) {
+          1 => PetAnimState.wave,
+          3 => PetAnimState.inspect,
+          _ => PetAnimState.idle,
+        };
+      });
+      if (_anim != PetAnimState.idle) {
+        _moodTimer?.cancel();
+        _moodTimer = Timer(const Duration(milliseconds: 1200), () {
+          if (mounted) setState(() => _anim = PetAnimState.idle);
+        });
       }
     });
   }
 
   @override
   void dispose() {
-    _pulseTimer?.cancel();
-    _controller.dispose();
+    _behaviorTimer?.cancel();
+    _moodTimer?.cancel();
     super.dispose();
+  }
+
+  void _triggerOpen() {
+    _moodTimer?.cancel();
+    setState(() => _anim = PetAnimState.jump);
+    widget.onOpen();
+    _moodTimer = Timer(const Duration(milliseconds: 700), () {
+      if (mounted) setState(() => _anim = PetAnimState.idle);
+    });
   }
 
   @override
   Widget build(BuildContext context) {
-    final t = context.tokens;
-    final maxTop = (MediaQuery.sizeOf(context).height - 220).clamp(
+    final pet = ref.watch(companionPetProvider);
+    final maxTop = (MediaQuery.sizeOf(context).height - 230).clamp(
       120.0,
       520.0,
     );
@@ -75,10 +100,12 @@ class _AiEdgeCompanionState extends State<AiEdgeCompanion>
             behavior: HitTestBehavior.opaque,
             onTap: () {
               Haptics.tap();
-              widget.onOpen();
+              _triggerOpen();
             },
             onPanStart: (_) {
               _triggeredOnDrag = false;
+              _moodTimer?.cancel();
+              setState(() => _anim = PetAnimState.jog);
             },
             onPanUpdate: (details) {
               setState(() {
@@ -86,46 +113,43 @@ class _AiEdgeCompanionState extends State<AiEdgeCompanion>
                   56.0,
                   maxTop,
                 );
-                _dragPullX = (_dragPullX - details.delta.dx).clamp(0.0, 36.0);
+                _dragPullX = (_dragPullX - details.delta.dx).clamp(0.0, 44.0);
+                _anim = _dragPullX > 8
+                    ? PetAnimState.walkLeft
+                    : PetAnimState.jog;
               });
               if (!_triggeredOnDrag && _dragPullX >= 26.0) {
                 _triggeredOnDrag = true;
                 Haptics.select();
-                widget.onOpen();
+                _triggerOpen();
               }
             },
             onPanEnd: (_) {
-              setState(() => _dragPullX = 0.0);
+              setState(() {
+                _dragPullX = 0.0;
+                _anim = PetAnimState.wave;
+              });
+              _moodTimer?.cancel();
+              _moodTimer = Timer(const Duration(milliseconds: 900), () {
+                if (mounted) setState(() => _anim = PetAnimState.idle);
+              });
             },
-            child: AnimatedBuilder(
-              animation: _controller,
-              builder: (context, _) {
-                final v = _controller.value;
-                final bobY = -math.sin(v * math.pi) * 4.5;
-                final peekX = _dragPullX + (math.sin(v * math.pi) * 4.0);
-                final isBlinking = v > 0.42 && v < 0.62;
-
-                return Transform.translate(
-                  offset: Offset(-peekX, bobY),
-                  child: SizedBox(
-                    width: 48,
-                    height: 68,
-                    child: CustomPaint(
-                      painter: _SporeCompanionPainter(
-                        bodyColor: t.isDark
-                            ? t.accent.withValues(alpha: 0.92)
-                            : t.pillSurface,
-                        spotColor: t.isDark
-                            ? t.onAccent.withValues(alpha: 0.16)
-                            : t.accent.withValues(alpha: 0.45),
-                        borderColor: t.inkBorder,
-                        eyeColor: t.isDark ? t.onAccent : t.inkBorder,
-                        isBlinking: isBlinking,
-                      ),
-                    ),
-                  ),
-                );
-              },
+            onPanCancel: () {
+              setState(() {
+                _dragPullX = 0.0;
+                _anim = PetAnimState.idle;
+              });
+            },
+            child: Transform.translate(
+              offset: Offset(12 - _dragPullX, 0),
+              child: Transform.rotate(
+                angle: _dragPullX > 8 ? -0.08 : -0.18,
+                child: PetSpriteView(
+                  assetPath: pet.assetPath,
+                  animState: _anim,
+                  size: 74,
+                ),
+              ),
             ),
           ),
         ),
@@ -134,265 +158,304 @@ class _AiEdgeCompanionState extends State<AiEdgeCompanion>
   }
 }
 
-class _SporeCompanionPainter extends CustomPainter {
-  final Color bodyColor;
-  final Color spotColor;
-  final Color borderColor;
-  final Color eyeColor;
-  final bool isBlinking;
+/// Interactive anime companion widget for the AI Chat header and welcome stage.
+///
+/// When [interactive] is true, the character stands freely (no card or circle)
+/// and autonomously walks, waves, jumps, and responds to taps and drags.
+class AiCompanionAvatar extends ConsumerStatefulWidget {
+  final double size;
+  final bool interactive;
 
-  _SporeCompanionPainter({
-    required this.bodyColor,
-    required this.spotColor,
-    required this.borderColor,
-    required this.eyeColor,
-    required this.isBlinking,
+  const AiCompanionAvatar({
+    super.key,
+    this.size = 44,
+    this.interactive = false,
   });
 
   @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-
-    final bodyPath = Path()
-      ..moveTo(w + 2, 10)
-      ..cubicTo(w * 0.42, 4, 6, 16, 6, h * 0.48)
-      ..cubicTo(6, h * 0.78, w * 0.36, h * 0.92, w + 2, h - 8)
-      ..close();
-
-    final strokePaint = Paint()
-      ..color = borderColor
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.0
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
-
-    final fillPaint = Paint()..color = bodyColor;
-
-    canvas.drawLine(const Offset(18, 17), const Offset(13, 8), strokePaint);
-    canvas.drawCircle(const Offset(12, 7), 3.2, fillPaint);
-    canvas.drawCircle(const Offset(12, 7), 3.2, strokePaint);
-
-    canvas.drawPath(bodyPath, fillPaint);
-
-    canvas.drawCircle(
-      Offset(w * 0.66, h * 0.30),
-      6.5,
-      Paint()..color = spotColor,
-    );
-    canvas.drawCircle(
-      Offset(w * 0.56, h * 0.72),
-      4.0,
-      Paint()..color = spotColor,
-    );
-
-    canvas.drawPath(bodyPath, strokePaint);
-
-    final eyePaint = Paint()..color = eyeColor;
-    if (isBlinking) {
-      final blinkPaint = Paint()
-        ..color = eyeColor
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.0
-        ..strokeCap = StrokeCap.round;
-      canvas.drawLine(Offset(17, h * 0.46), Offset(22, h * 0.46), blinkPaint);
-      canvas.drawLine(Offset(29, h * 0.44), Offset(34, h * 0.44), blinkPaint);
-    } else {
-      canvas.drawCircle(Offset(20, h * 0.46), 2.6, eyePaint);
-      canvas.drawCircle(Offset(32, h * 0.44), 2.6, eyePaint);
-    }
-
-    final smilePaint = Paint()
-      ..color = eyeColor
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.8
-      ..strokeCap = StrokeCap.round;
-    final smile = Path()
-      ..moveTo(22, h * 0.55)
-      ..quadraticBezierTo(26.5, h * 0.60, 31, h * 0.54);
-    canvas.drawPath(smile, smilePaint);
-  }
-
-  @override
-  bool shouldRepaint(covariant _SporeCompanionPainter old) =>
-      bodyColor != old.bodyColor ||
-      spotColor != old.spotColor ||
-      borderColor != old.borderColor ||
-      eyeColor != old.eyeColor ||
-      isBlinking != old.isBlinking;
+  ConsumerState<AiCompanionAvatar> createState() => _AiCompanionAvatarState();
 }
 
-/// Standalone centered animated AI companion avatar for the AI Chat screen.
-class AiCompanionAvatar extends StatefulWidget {
-  final double size;
+class _AiCompanionAvatarState extends ConsumerState<AiCompanionAvatar> {
+  static const List<String> _greetings = [
+    'Ready to inspect!',
+    'Tap me or drag to walk',
+    'Offline & private',
+    'Need a hand with a slide?',
+  ];
 
-  const AiCompanionAvatar({super.key, this.size = 44});
-
-  @override
-  State<AiCompanionAvatar> createState() => _AiCompanionAvatarState();
-}
-
-class _AiCompanionAvatarState extends State<AiCompanionAvatar>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller;
-  Timer? _pulseTimer;
+  Timer? _roamTimer;
+  Timer? _stepTimer;
+  Timer? _bubbleTimer;
+  PetAnimState _anim = PetAnimState.idle;
+  double _xOffset = 0.0;
+  double _walkDir = 1.0;
+  bool _isDragging = false;
+  String? _speech;
+  int _tapIndex = 0;
 
   @override
   void initState() {
     super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 950),
-    );
-    _pulseTimer = Timer.periodic(const Duration(milliseconds: 2600), (_) {
-      if (mounted && !_controller.isAnimating) {
-        _controller.forward(from: 0.0);
+    if (widget.interactive) {
+      _startBehaviorLoops();
+    }
+  }
+
+  void _startBehaviorLoops() {
+    _roamTimer = Timer.periodic(const Duration(milliseconds: 2800), (_) {
+      if (!mounted || _isDragging) return;
+      final step = math.Random().nextInt(5);
+      setState(() {
+        switch (step) {
+          case 0:
+            _walkDir = 1.0;
+            _anim = PetAnimState.walkRight;
+          case 1:
+            _walkDir = -1.0;
+            _anim = PetAnimState.walkLeft;
+          case 2:
+            _anim = PetAnimState.wave;
+          case 3:
+            _anim = PetAnimState.inspect;
+          default:
+            _anim = PetAnimState.idle;
+        }
+      });
+    });
+
+    _stepTimer = Timer.periodic(const Duration(milliseconds: 60), (_) {
+      if (!mounted || _isDragging) return;
+      if (_anim == PetAnimState.walkRight || _anim == PetAnimState.walkLeft) {
+        setState(() {
+          _xOffset += _walkDir * 1.4;
+          if (_xOffset >= 64) {
+            _xOffset = 64;
+            _walkDir = -1.0;
+            _anim = PetAnimState.walkLeft;
+          } else if (_xOffset <= -64) {
+            _xOffset = -64;
+            _walkDir = 1.0;
+            _anim = PetAnimState.walkRight;
+          }
+        });
       }
     });
   }
 
   @override
   void dispose() {
-    _pulseTimer?.cancel();
-    _controller.dispose();
+    _roamTimer?.cancel();
+    _stepTimer?.cancel();
+    _bubbleTimer?.cancel();
     super.dispose();
+  }
+
+  void _triggerEmote(PetAnimState state, {String? bubble}) {
+    Haptics.tap();
+    _bubbleTimer?.cancel();
+    setState(() {
+      _anim = state;
+      if (bubble != null) _speech = bubble;
+    });
+    _bubbleTimer = Timer(const Duration(milliseconds: 1800), () {
+      if (mounted) {
+        setState(() {
+          _speech = null;
+          if (!_isDragging &&
+              _anim != PetAnimState.walkLeft &&
+              _anim != PetAnimState.walkRight) {
+            _anim = PetAnimState.idle;
+          }
+        });
+      }
+    });
   }
 
   @override
   Widget build(BuildContext context) {
+    final pet = ref.watch(companionPetProvider);
     final t = context.tokens;
-    return AnimatedBuilder(
-      animation: _controller,
-      builder: (context, _) {
-        final v = _controller.value;
-        final bobY = -math.sin(v * math.pi) * (widget.size * 0.07);
-        final isBlinking = v > 0.42 && v < 0.62;
-        return Transform.translate(
-          offset: Offset(0, bobY),
-          child: SizedBox(
-            width: widget.size,
-            height: widget.size,
-            child: CustomPaint(
-              painter: _FullSporePainter(
-                bodyColor: t.isDark
-                    ? t.accent.withValues(alpha: 0.92)
-                    : t.pillSurface,
-                spotColor: t.isDark
-                    ? t.onAccent.withValues(alpha: 0.16)
-                    : t.accent.withValues(alpha: 0.45),
-                borderColor: t.inkBorder,
-                eyeColor: t.isDark ? t.onAccent : t.inkBorder,
-                isBlinking: isBlinking,
-              ),
+
+    if (!widget.interactive) {
+      return GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => _triggerEmote(PetAnimState.wave),
+        child: PetSpriteView(
+          assetPath: pet.assetPath,
+          animState: _anim,
+          size: widget.size,
+        ),
+      );
+    }
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        AnimatedOpacity(
+          duration: const Duration(milliseconds: 180),
+          opacity: _speech == null ? 0.0 : 1.0,
+          child: Container(
+            margin: const EdgeInsets.only(bottom: 6),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+            decoration: BoxDecoration(
+              color: t.surface,
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(color: t.border),
+            ),
+            child: Text(
+              _speech ?? '',
+              style: AppTypography.caption(t.textPrimary)
+                  .copyWith(fontSize: 11, fontWeight: FontWeight.w600),
             ),
           ),
-        );
-      },
+        ),
+        GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () {
+            _tapIndex++;
+            final emotes = [
+              PetAnimState.wave,
+              PetAnimState.jump,
+              PetAnimState.inspect,
+            ];
+            final chosen = emotes[_tapIndex % emotes.length];
+            _triggerEmote(
+              chosen,
+              bubble: _greetings[_tapIndex % _greetings.length],
+            );
+          },
+          onLongPress: () => _triggerEmote(PetAnimState.jump, bubble: 'Hop!'),
+          onHorizontalDragStart: (_) {
+            setState(() => _isDragging = true);
+          },
+          onHorizontalDragUpdate: (details) {
+            setState(() {
+              _xOffset = (_xOffset + details.delta.dx).clamp(-96.0, 96.0);
+              if (details.delta.dx.abs() > 0.3) {
+                _anim = details.delta.dx >= 0
+                    ? PetAnimState.walkRight
+                    : PetAnimState.walkLeft;
+              }
+            });
+          },
+          onHorizontalDragEnd: (_) {
+            setState(() {
+              _isDragging = false;
+              _anim = PetAnimState.wave;
+            });
+          },
+          child: SizedBox(
+            height: widget.size + 14,
+            width: double.infinity,
+            child: Stack(
+              alignment: Alignment.bottomCenter,
+              children: [
+                Transform.translate(
+                  offset: Offset(_xOffset, 0),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      PetSpriteView(
+                        assetPath: pet.assetPath,
+                        animState: _anim,
+                        size: widget.size,
+                      ),
+                      Container(
+                        width: widget.size * 0.56,
+                        height: 6,
+                        decoration: BoxDecoration(
+                          color: t.accent.withValues(alpha: 0.16),
+                          borderRadius: BorderRadius.circular(99),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
+        Wrap(
+          spacing: 8,
+          alignment: WrapAlignment.center,
+          children: [
+            _MiniActionPill(
+              label: 'Wave',
+              active: _anim == PetAnimState.wave,
+              onTap: () =>
+                  _triggerEmote(PetAnimState.wave, bubble: 'Hey there!'),
+            ),
+            _MiniActionPill(
+              label: 'Walk',
+              active:
+                  _anim == PetAnimState.walkRight ||
+                  _anim == PetAnimState.walkLeft,
+              onTap: () {
+                Haptics.tap();
+                setState(() {
+                  _walkDir = _walkDir >= 0 ? -1.0 : 1.0;
+                  _anim = _walkDir >= 0
+                      ? PetAnimState.walkRight
+                      : PetAnimState.walkLeft;
+                });
+              },
+            ),
+            _MiniActionPill(
+              label: 'Jump',
+              active: _anim == PetAnimState.jump,
+              onTap: () => _triggerEmote(PetAnimState.jump, bubble: 'Woohoo!'),
+            ),
+            _MiniActionPill(
+              label: 'Inspect',
+              active: _anim == PetAnimState.inspect,
+              onTap: () =>
+                  _triggerEmote(PetAnimState.inspect, bubble: 'Analyzing...'),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }
 
-class _FullSporePainter extends CustomPainter {
-  final Color bodyColor;
-  final Color spotColor;
-  final Color borderColor;
-  final Color eyeColor;
-  final bool isBlinking;
+class _MiniActionPill extends StatelessWidget {
+  final String label;
+  final bool active;
+  final VoidCallback onTap;
 
-  _FullSporePainter({
-    required this.bodyColor,
-    required this.spotColor,
-    required this.borderColor,
-    required this.eyeColor,
-    required this.isBlinking,
+  const _MiniActionPill({
+    required this.label,
+    required this.active,
+    required this.onTap,
   });
 
   @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-    final strokePaint = Paint()
-      ..color = borderColor
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = (w * 0.045).clamp(1.5, 2.5)
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
-    final fillPaint = Paint()..color = bodyColor;
-
-    // Antenna buds
-    canvas.drawLine(
-      Offset(w * 0.36, h * 0.24),
-      Offset(w * 0.28, h * 0.10),
-      strokePaint,
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    return Material(
+      color: active ? t.accentSoft : t.surface,
+      borderRadius: BorderRadius.circular(999),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(999),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(color: active ? t.accent : t.border),
+          ),
+          child: Text(
+            label,
+            style: AppTypography.caption(active ? t.accent : t.textSecondary)
+                .copyWith(
+                  fontSize: 11,
+                  fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+                ),
+          ),
+        ),
+      ),
     );
-    canvas.drawCircle(Offset(w * 0.26, h * 0.09), w * 0.06, fillPaint);
-    canvas.drawCircle(Offset(w * 0.26, h * 0.09), w * 0.06, strokePaint);
-
-    canvas.drawLine(
-      Offset(w * 0.66, h * 0.23),
-      Offset(w * 0.74, h * 0.11),
-      strokePaint,
-    );
-    canvas.drawCircle(Offset(w * 0.75, h * 0.10), w * 0.05, fillPaint);
-    canvas.drawCircle(Offset(w * 0.75, h * 0.10), w * 0.05, strokePaint);
-
-    final rect = Rect.fromLTWH(w * 0.12, h * 0.20, w * 0.76, h * 0.72);
-    final rrect = RRect.fromRectAndRadius(rect, Radius.circular(w * 0.36));
-    canvas.drawRRect(rrect, fillPaint);
-
-    // Organelle spots
-    canvas.drawCircle(
-      Offset(w * 0.66, h * 0.36),
-      w * 0.10,
-      Paint()..color = spotColor,
-    );
-    canvas.drawCircle(
-      Offset(w * 0.30, h * 0.72),
-      w * 0.07,
-      Paint()..color = spotColor,
-    );
-
-    canvas.drawRRect(rrect, strokePaint);
-
-    // Eyes + smile
-    final eyePaint = Paint()..color = eyeColor;
-    if (isBlinking) {
-      final blinkPaint = Paint()
-        ..color = eyeColor
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = (w * 0.045).clamp(1.5, 2.4)
-        ..strokeCap = StrokeCap.round;
-      canvas.drawLine(
-        Offset(w * 0.34, h * 0.52),
-        Offset(w * 0.43, h * 0.52),
-        blinkPaint,
-      );
-      canvas.drawLine(
-        Offset(w * 0.57, h * 0.52),
-        Offset(w * 0.66, h * 0.52),
-        blinkPaint,
-      );
-    } else {
-      canvas.drawCircle(Offset(w * 0.39, h * 0.52), w * 0.052, eyePaint);
-      canvas.drawCircle(Offset(w * 0.61, h * 0.52), w * 0.052, eyePaint);
-    }
-
-    final smilePaint = Paint()
-      ..color = eyeColor
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = (w * 0.04).clamp(1.4, 2.2)
-      ..strokeCap = StrokeCap.round;
-    final smile = Path()
-      ..moveTo(w * 0.42, h * 0.63)
-      ..quadraticBezierTo(w * 0.50, h * 0.70, w * 0.58, h * 0.63);
-    canvas.drawPath(smile, smilePaint);
   }
-
-  @override
-  bool shouldRepaint(covariant _FullSporePainter old) =>
-      bodyColor != old.bodyColor ||
-      spotColor != old.spotColor ||
-      borderColor != old.borderColor ||
-      eyeColor != old.eyeColor ||
-      isBlinking != old.isBlinking;
 }

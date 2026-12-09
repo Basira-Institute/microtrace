@@ -10,6 +10,7 @@ import '../../core/widgets/app_icon_button.dart';
 import '../../core/widgets/folder_card.dart';
 import '../../core/widgets/scientific_app_bar.dart';
 import '../../core/widgets/status_badge.dart';
+import '../../core/widgets/swipeable_folder_card.dart';
 import '../../shared/models/session.dart';
 import '../../shared/services/session_repository.dart';
 
@@ -53,6 +54,7 @@ class _SessionHistoryScreenState extends ConsumerState<SessionHistoryScreen> {
     }).toList();
 
     return Scaffold(
+      backgroundColor: t.bg,
       appBar: ScientificAppBar(
         title: 'Session History',
         subtitle: 'LOCAL MICROSCOPY ARCHIVE',
@@ -77,7 +79,24 @@ class _SessionHistoryScreenState extends ConsumerState<SessionHistoryScreen> {
                   onChanged: (_) => setState(() {}),
                   decoration: InputDecoration(
                     hintText: 'Search by specimen ID, title, or type...',
-                    prefixIcon: const Icon(Icons.search, size: 20),
+                    filled: true,
+                    fillColor: t.surface,
+                    prefixIcon: Icon(
+                      Icons.search_rounded,
+                      size: 20,
+                      color: t.textMuted,
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      borderSide: BorderSide(color: t.inkBorder, width: 1.4),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      borderSide: BorderSide(
+                        color: t.isDark ? t.accent : t.inkBorder,
+                        width: 1.8,
+                      ),
+                    ),
                     suffixIcon: _searchController.text.isNotEmpty
                         ? IconButton(
                             icon: const Icon(Icons.clear, size: 18),
@@ -90,14 +109,14 @@ class _SessionHistoryScreenState extends ConsumerState<SessionHistoryScreen> {
                   ),
                 ),
                 const SizedBox(height: 12),
-                // Lab Laps Segmented Pill Tab Bar
+                // Theme-matched Segmented Pill Tab Bar
                 Container(
                   width: double.infinity,
                   padding: const EdgeInsets.all(4),
                   decoration: BoxDecoration(
-                    color: t.surfaceHigh,
+                    color: t.surface,
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: t.border),
+                    border: Border.all(color: t.inkBorder, width: 1.4),
                   ),
                   child: SingleChildScrollView(
                     scrollDirection: Axis.horizontal,
@@ -201,123 +220,135 @@ class _SessionHistoryScreenState extends ConsumerState<SessionHistoryScreen> {
                       final session = filteredSessions[index];
                       return Padding(
                         padding: const EdgeInsets.only(bottom: 14),
-                        child: FolderCard(
-                          onTap: () => context.push('/session/${session.id}'),
-                          padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
-                          tabColor: t.pillSurface,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Wrap(
-                                alignment: WrapAlignment.spaceBetween,
-                                crossAxisAlignment: WrapCrossAlignment.center,
-                                spacing: 8,
-                                runSpacing: 4,
-                                children: [
-                                  Text(
-                                    session.specimenCode,
-                                    style: AppTypography.technicalMono(
-                                      t.accent,
-                                      fontSize: 12.5,
-                                      weight: FontWeight.w700,
-                                    ),
-                                  ),
-                                  StatusBadge(
-                                    label: session.status.displayName,
-                                    type:
-                                        session.status == SessionStatus.reviewed
-                                        ? BadgeType.pass
-                                        : (session.status ==
-                                                  SessionStatus.completed
-                                              ? BadgeType.humanObservation
-                                              : BadgeType.warning),
-                                    isCompact: true,
-                                  ),
-                                  Text(
-                                    Formatters.formatDateTime(
-                                      session.createdAt,
-                                    ),
-                                    style: AppTypography.caption(textSecondary),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 8),
-                              Text(
-                                session.title,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: AppTypography.title(textPrimary),
-                              ),
-                              const SizedBox(height: 6),
-                              Wrap(
-                                crossAxisAlignment: WrapCrossAlignment.center,
-                                spacing: 14,
-                                runSpacing: 4,
-                                children: [
-                                  Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Icon(
-                                        Icons.biotech,
-                                        size: 14,
-                                        color: textSecondary,
+                        child: SwipeableSessionFolder(
+                          key: ValueKey('swipe_session_${session.id}'),
+                          onEdit: () =>
+                              showEditSessionSheet(context, ref, session),
+                          onDelete: () =>
+                              confirmDeleteSession(context, ref, session),
+                          child: FolderCard(
+                            onTap: () => context.push('/session/${session.id}'),
+                            padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+                            tabColor: t.pillSurface,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Wrap(
+                                  alignment: WrapAlignment.spaceBetween,
+                                  crossAxisAlignment: WrapCrossAlignment.center,
+                                  spacing: 8,
+                                  runSpacing: 4,
+                                  children: [
+                                    Text(
+                                      session.specimenCode,
+                                      style: AppTypography.technicalMono(
+                                        t.accent,
+                                        fontSize: 12.5,
+                                        weight: FontWeight.w700,
                                       ),
-                                      const SizedBox(width: 4),
-                                      ConstrainedBox(
-                                        constraints: const BoxConstraints(
-                                          maxWidth: 200,
+                                    ),
+                                    StatusBadge(
+                                      label: session.status.displayName,
+                                      type:
+                                          session.status ==
+                                              SessionStatus.reviewed
+                                          ? BadgeType.pass
+                                          : (session.status ==
+                                                    SessionStatus.completed
+                                                ? BadgeType.humanObservation
+                                                : BadgeType.warning),
+                                      isCompact: true,
+                                    ),
+                                    Text(
+                                      Formatters.formatDateTime(
+                                        session.createdAt,
+                                      ),
+                                      style: AppTypography.caption(
+                                        textSecondary,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 8),
+                                Text(
+                                  session.title,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AppTypography.title(textPrimary),
+                                ),
+                                const SizedBox(height: 6),
+                                Wrap(
+                                  crossAxisAlignment: WrapCrossAlignment.center,
+                                  spacing: 14,
+                                  runSpacing: 4,
+                                  children: [
+                                    Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(
+                                          Icons.biotech,
+                                          size: 14,
+                                          color: textSecondary,
                                         ),
-                                        child: Text(
-                                          session.specimenType,
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
+                                        const SizedBox(width: 4),
+                                        ConstrainedBox(
+                                          constraints: const BoxConstraints(
+                                            maxWidth: 200,
+                                          ),
+                                          child: Text(
+                                            session.specimenType,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: AppTypography.caption(
+                                              textSecondary,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(
+                                          Icons.photo_library_outlined,
+                                          size: 14,
+                                          color: textSecondary,
+                                        ),
+                                        const SizedBox(width: 4),
+                                        Text(
+                                          '${session.images.length} fields',
                                           style: AppTypography.caption(
                                             textSecondary,
                                           ),
                                         ),
-                                      ),
-                                    ],
-                                  ),
-                                  Row(
-                                    mainAxisSize: MainAxisSize.min,
+                                      ],
+                                    ),
+                                  ],
+                                ),
+                                if (session.images.isNotEmpty) ...[
+                                  const SizedBox(height: 12),
+                                  // Micro thumbnails strip
+                                  Wrap(
+                                    spacing: 6,
+                                    runSpacing: 6,
                                     children: [
-                                      Icon(
-                                        Icons.photo_library_outlined,
-                                        size: 14,
-                                        color: textSecondary,
-                                      ),
-                                      const SizedBox(width: 4),
-                                      Text(
-                                        '${session.images.length} fields',
-                                        style: AppTypography.caption(
-                                          textSecondary,
+                                      for (final img in session.images)
+                                        ClipRRect(
+                                          borderRadius: BorderRadius.circular(
+                                            4,
+                                          ),
+                                          child: Image.asset(
+                                            img.assetPath,
+                                            width: 44,
+                                            height: 44,
+                                            fit: BoxFit.cover,
+                                          ),
                                         ),
-                                      ),
                                     ],
                                   ),
                                 ],
-                              ),
-                              if (session.images.isNotEmpty) ...[
-                                const SizedBox(height: 12),
-                                // Micro thumbnails strip
-                                Wrap(
-                                  spacing: 6,
-                                  runSpacing: 6,
-                                  children: [
-                                    for (final img in session.images)
-                                      ClipRRect(
-                                        borderRadius: BorderRadius.circular(4),
-                                        child: Image.asset(
-                                          img.assetPath,
-                                          width: 44,
-                                          height: 44,
-                                          fit: BoxFit.cover,
-                                        ),
-                                      ),
-                                  ],
-                                ),
                               ],
-                            ],
+                            ),
                           ),
                         ),
                       );
@@ -356,7 +387,9 @@ class _StatusSegmentTab extends StatelessWidget {
           color: selected ? t.pillSurface : Colors.transparent,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
-            color: selected ? t.inkBorder : Colors.transparent,
+            color: selected
+                ? (t.isDark ? t.accent : t.inkBorder)
+                : Colors.transparent,
             width: 1.5,
           ),
         ),

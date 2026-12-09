@@ -11,6 +11,7 @@ class MetricTile extends StatelessWidget {
   final IconData? icon;
   final Color? accentColor;
   final VoidCallback? onTap;
+  final bool horizontal;
 
   const MetricTile({
     super.key,
@@ -20,12 +21,69 @@ class MetricTile extends StatelessWidget {
     this.icon,
     this.accentColor,
     this.onTap,
+    this.horizontal = false,
   });
 
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
     final accent = accentColor ?? t.accent;
+
+    if (horizontal) {
+      return ScientificCard(
+        onTap: onTap,
+        padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 16),
+        child: Row(
+          children: [
+            if (icon != null) ...[
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: accent.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(11),
+                  border: Border.all(color: accent.withValues(alpha: 0.22)),
+                ),
+                child: Icon(icon, size: 18, color: accent),
+              ),
+              const SizedBox(width: 12),
+            ],
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    label.toUpperCase(),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.label(t.textMuted)
+                        .copyWith(fontSize: 9.5, letterSpacing: 1.0),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    value,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.number(t.textPrimary, fontSize: 21),
+                  ),
+                  if (subtitle != null) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.caption(t.textMuted)
+                          .copyWith(fontSize: 11),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+    }
 
     return ScientificCard(
       onTap: onTap,

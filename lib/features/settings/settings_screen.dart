@@ -10,8 +10,10 @@ import '../../core/constants/app_constants.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/utils/haptics.dart';
 import '../../core/widgets/app_icon_button.dart';
+import '../../core/widgets/pet_sprite_view.dart';
 import '../../core/widgets/scientific_app_bar.dart';
 import '../../core/widgets/scientific_card.dart';
+import '../../shared/services/pet_companion_provider.dart';
 import '../../shared/services/storage_service.dart';
 import '../assistant/assistant_controller.dart';
 import '../../shared/models/assistant_settings.dart';
@@ -39,6 +41,7 @@ Future<void> showSettingsSheet(BuildContext context) {
   return showModalBottomSheet<void>(
     context: context,
     useRootNavigator: true,
+    showDragHandle: false,
     isScrollControlled: true,
     useSafeArea: true,
     backgroundColor: Colors.transparent,
@@ -128,6 +131,7 @@ class _SettingsBody extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final currentTheme = ref.watch(themeModeProvider);
+    final selectedPet = ref.watch(companionPetProvider);
     final storage = ref.watch(storageServiceProvider);
 
     final theme = Theme.of(context);
@@ -202,6 +206,29 @@ class _SettingsBody extends ConsumerWidget {
               ),
             ],
           ),
+        ),
+
+        const SizedBox(height: 24),
+
+        // AI Companion Character Selector
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text('AI COMPANION', style: AppTypography.label(textSecondary)),
+            Text(
+              '${selectedPet.displayName} · ${selectedPet.subtitle}',
+              style: AppTypography.caption(context.tokens.accent)
+                  .copyWith(fontSize: 11, fontWeight: FontWeight.w600),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        _CompanionPickerCard(
+          selectedPet: selectedPet,
+          onSelect: (pet) {
+            Haptics.select();
+            ref.read(companionPetProvider.notifier).selectPet(pet);
+          },
         ),
 
         const SizedBox(height: 24),
@@ -871,6 +898,92 @@ class _LocalAiSettingsCardState extends ConsumerState<LocalAiSettingsCard> {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _CompanionPickerCard extends StatelessWidget {
+  final CompanionPet selectedPet;
+  final ValueChanged<CompanionPet> onSelect;
+
+  const _CompanionPickerCard({
+    required this.selectedPet,
+    required this.onSelect,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+
+    return ScientificCard(
+      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+      child: SizedBox(
+        height: 112,
+        child: ListView.separated(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          itemCount: kCompanionPets.length,
+          separatorBuilder: (_, _) => const SizedBox(width: 8),
+          itemBuilder: (context, index) {
+            final pet = kCompanionPets[index];
+            final active = pet.id == selectedPet.id;
+            return InkWell(
+              onTap: () => onSelect(pet),
+              borderRadius: BorderRadius.circular(14),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 160),
+                width: 86,
+                padding: const EdgeInsets.fromLTRB(6, 6, 6, 6),
+                decoration: BoxDecoration(
+                  color: active
+                      ? t.accent.withValues(alpha: 0.12)
+                      : t.surfaceHigh,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: active ? t.accent : t.border,
+                    width: active ? 1.5 : 1,
+                  ),
+                ),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    PetSpriteView(
+                      assetPath: pet.assetPath,
+                      animState: active ? PetAnimState.wave : PetAnimState.idle,
+                      size: 52,
+                      animate: active,
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      pet.displayName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style:
+                          AppTypography.caption(
+                            active ? t.accent : t.textPrimary,
+                          ).copyWith(
+                            fontSize: 11,
+                            fontWeight: active
+                                ? FontWeight.w700
+                                : FontWeight.w600,
+                          ),
+                    ),
+                    Text(
+                      pet.id == kDefaultCompanionPetId
+                          ? 'Default'
+                          : pet.subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.caption(t.textMuted)
+                          .copyWith(fontSize: 9.5),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        ),
+      ),
     );
   }
 }
