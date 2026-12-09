@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../app/theme/app_tokens.dart';
 import '../../app/theme/app_typography.dart';
 import '../../core/utils/haptics.dart';
+import '../../core/widgets/ai_edge_companion.dart';
 import '../../core/widgets/ai_mark.dart';
 import '../../shared/models/assistant_message.dart';
 import '../../shared/models/session.dart';
@@ -200,6 +201,13 @@ class _AssistantHeader extends StatelessWidget {
             onPressed: onBack,
             tooltip: 'Back',
           ),
+          const SizedBox(width: 12),
+          const AiCompanionAvatar(size: 32),
+          const SizedBox(width: 8),
+          Text(
+            'Microtrace AI',
+            style: AppTypography.title(t.textPrimary).copyWith(fontSize: 15),
+          ),
           const Spacer(),
           Container(
             height: 46,
@@ -355,7 +363,7 @@ class _EmptyState extends StatelessWidget {
                         ),
                       ],
                     ),
-                    child: const Center(child: AiMark(size: 44, glow: true)),
+                    child: const Center(child: AiCompanionAvatar(size: 62)),
                   ),
                 ),
                 const SizedBox(height: 26),

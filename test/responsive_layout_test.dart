@@ -63,14 +63,11 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        // All filter chips should be present and rendered
-        expect(find.widgetWithText(FilterChip, 'ALL SESSIONS'), findsOneWidget);
-        expect(find.widgetWithText(FilterChip, 'IN PROGRESS'), findsOneWidget);
-        expect(find.widgetWithText(FilterChip, 'COMPLETED'), findsOneWidget);
-        expect(find.widgetWithText(FilterChip, 'REVIEWED'), findsOneWidget);
-
-        // Verify Wrap is used for filter chips
-        expect(find.byType(Wrap), findsWidgets);
+        // Segmented status tabs should be present and rendered without overflow
+        expect(find.textContaining('All ('), findsOneWidget);
+        expect(find.text('In Progress'), findsOneWidget);
+        expect(find.text('Completed'), findsOneWidget);
+        expect(find.text('Reviewed'), findsOneWidget);
       },
     );
 

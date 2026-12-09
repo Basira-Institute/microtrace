@@ -38,6 +38,7 @@ Future<void> showSettingsSheet(BuildContext context) {
   Haptics.tap();
   return showModalBottomSheet<void>(
     context: context,
+    useRootNavigator: true,
     isScrollControlled: true,
     useSafeArea: true,
     backgroundColor: Colors.transparent,

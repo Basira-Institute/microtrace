@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../app/theme/app_colors.dart';
+import '../../../app/theme/app_tokens.dart';
 import '../../../app/theme/app_typography.dart';
 import '../../../core/widgets/microscopy_image_view.dart';
 import '../../../shared/models/microscopy_image.dart';
@@ -19,14 +19,14 @@ class FilmstripView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = context.tokens;
+
     return Container(
       height: 84,
       padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 12),
       decoration: BoxDecoration(
-        color: Colors.black.withOpacity(0.85),
-        border: const Border(
-          top: BorderSide(color: Color(0xFF243042), width: 1),
-        ),
+        color: t.surface.withValues(alpha: 0.94),
+        border: Border(top: BorderSide(color: t.border, width: 1)),
       ),
       child: Row(
         children: [
@@ -38,7 +38,7 @@ class FilmstripView extends StatelessWidget {
               Text(
                 'FIELDS',
                 style: AppTypography.technicalMono(
-                  Colors.white70,
+                  t.textMuted,
                   fontSize: 10,
                   weight: FontWeight.w700,
                 ),
@@ -47,7 +47,7 @@ class FilmstripView extends StatelessWidget {
               Text(
                 '${images.length}',
                 style: AppTypography.technicalMono(
-                  AppColors.signal,
+                  t.accent,
                   fontSize: 18,
                   weight: FontWeight.w700,
                 ),
@@ -55,7 +55,7 @@ class FilmstripView extends StatelessWidget {
             ],
           ),
           const SizedBox(width: 12),
-          const VerticalDivider(color: Colors.white24, width: 1),
+          VerticalDivider(color: t.border, width: 1),
           const SizedBox(width: 12),
 
           // Horizontal list of thumbnails
@@ -75,8 +75,8 @@ class FilmstripView extends StatelessWidget {
                         borderRadius: BorderRadius.circular(6),
                         border: Border.all(
                           color: image.qualityMetrics.isPassed
-                              ? AppColors.passGreen
-                              : AppColors.warningAmber,
+                              ? t.success
+                              : t.warning,
                           width: 1.5,
                         ),
                       ),
@@ -119,8 +119,8 @@ class FilmstripView extends StatelessWidget {
                               child: Container(
                                 width: 8,
                                 height: 8,
-                                decoration: const BoxDecoration(
-                                  color: AppColors.modelPredictionPurple,
+                                decoration: BoxDecoration(
+                                  color: t.violet,
                                   shape: BoxShape.circle,
                                 ),
                               ),

@@ -2,12 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../app/theme/app_theme.dart';
 import '../../app/theme/app_tokens.dart';
 import '../../app/theme/app_typography.dart';
-import '../../app/theme/theme_provider.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/utils/haptics.dart';
+import '../../core/widgets/ai_edge_companion.dart';
 import '../../core/widgets/ai_mark.dart';
 import '../../core/widgets/app_icon_button.dart';
 import '../../core/widgets/folder_card.dart';
@@ -177,39 +176,15 @@ class DashboardScreen extends ConsumerWidget {
             Positioned(
               top: 8,
               right: 20,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  AppIconButton(
-                    icon: t.isDark
-                        ? Icons.light_mode_outlined
-                        : Icons.dark_mode_outlined,
-                    tooltip: t.isDark
-                        ? 'Switch to Daylight mode'
-                        : 'Switch to Darkroom mode',
-                    onPressed: () {
-                      Haptics.select();
-                      ref
-                          .read(themeModeProvider.notifier)
-                          .setTheme(
-                            t.isDark ? AppThemeMode.light : AppThemeMode.dark,
-                          );
-                    },
-                  ),
-                  const SizedBox(width: 8),
-                  AppIconButton(
-                    tooltip: 'Local AI copilot',
-                    onPressed: () => context.push('/assistant'),
-                    child: const AiMark(size: 21, glow: true),
-                  ),
-                  const SizedBox(width: 8),
-                  AppIconButton(
-                    icon: Icons.tune_rounded,
-                    tooltip: 'Workstation settings',
-                    onPressed: () => showSettingsSheet(context),
-                  ),
-                ],
+              child: AppIconButton(
+                icon: Icons.tune_rounded,
+                tooltip: 'Workstation settings',
+                onPressed: () => showSettingsSheet(context),
               ),
+            ),
+            AiEdgeCompanion(
+              onOpen: () => context.push('/assistant'),
+              initialTop: 64,
             ),
           ],
         ),
@@ -232,116 +207,64 @@ class _HeroPanel extends StatelessWidget {
     final bodyColor = t.textSecondary;
     final metaColor = t.textMuted;
 
-    return Container(
-      decoration: BoxDecoration(
-        color: t.heroSurface,
-        borderRadius: BorderRadius.circular(26),
-        border: Border.all(color: t.accent.withValues(alpha: 0.22)),
-        boxShadow: [
-          BoxShadow(
-            color: t.accent.withValues(alpha: t.isDark ? 0.07 : 0.10),
-            blurRadius: 34,
-            spreadRadius: -16,
-            offset: const Offset(0, 14),
+    return FolderCard(
+      backgroundColor: t.surface,
+      tabColor: t.pillSurface,
+      borderColor: t.inkBorder,
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const StatusBadge(
+                label: 'Adapter ready',
+                type: BadgeType.pass,
+                isCompact: true,
+              ),
+              const Spacer(),
+              Text(
+                '40× · BF',
+                style: AppTypography.technicalMono(
+                  metaColor,
+                  fontSize: 9.5,
+                ).copyWith(letterSpacing: 1.0),
+              ),
+            ],
           ),
-        ],
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(26),
-        child: Stack(
-          children: [
-            Positioned(
-              right: -70,
-              top: -80,
-              child: Container(
-                width: 230,
-                height: 230,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: t.accent.withValues(alpha: 0.14),
-                    width: 1,
-                  ),
+          const SizedBox(height: 20),
+          Text(
+            'Start a microscopy\nsession',
+            style: AppTypography.display(titleColor)
+                .copyWith(fontSize: 26, height: 1.12),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            'Mount the adapter, configure slide metadata and acquire calibrated fields.',
+            style: AppTypography.body(bodyColor).copyWith(fontSize: 13),
+          ),
+          const SizedBox(height: 20),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton(
+              onPressed: onStart,
+              style: FilledButton.styleFrom(
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                  side: BorderSide(color: t.inkBorder, width: 1.5),
                 ),
               ),
-            ),
-            Positioned(
-              right: -20,
-              top: -30,
-              child: Container(
-                width: 130,
-                height: 130,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: t.accent.withValues(alpha: 0.16),
-                    width: 1,
-                  ),
-                ),
-              ),
-            ),
-            Positioned(
-              right: 24,
-              top: 24,
-              child: Icon(
-                Icons.adjust_rounded,
-                size: 74,
-                color: t.accent.withValues(alpha: 0.12),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.all(22),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              child: const Row(
+                mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Row(
-                    children: [
-                      const StatusBadge(
-                        label: 'Adapter ready',
-                        type: BadgeType.pass,
-                        isCompact: true,
-                      ),
-                      const Spacer(),
-                      Text(
-                        '40× · BF',
-                        style: AppTypography.technicalMono(
-                          metaColor,
-                          fontSize: 9.5,
-                        ).copyWith(letterSpacing: 1.0),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 26),
-                  Text(
-                    'Start a microscopy\nsession',
-                    style: AppTypography.display(titleColor)
-                        .copyWith(fontSize: 27, height: 1.12),
-                  ),
-                  const SizedBox(height: 10),
-                  Text(
-                    'Mount the adapter, configure slide metadata and acquire calibrated fields.',
-                    style: AppTypography.body(bodyColor).copyWith(fontSize: 13),
-                  ),
-                  const SizedBox(height: 20),
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton(
-                      onPressed: onStart,
-                      child: const Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(Icons.add_a_photo_outlined, size: 18),
-                          SizedBox(width: 8),
-                          Text('New session'),
-                        ],
-                      ),
-                    ),
-                  ),
+                  Icon(Icons.add_a_photo_outlined, size: 18),
+                  SizedBox(width: 8),
+                  Text('New session'),
                 ],
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

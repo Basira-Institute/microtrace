@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:microtrace/app/app.dart';
-import 'package:microtrace/core/widgets/ai_mark.dart';
+import 'package:microtrace/core/widgets/ai_edge_companion.dart';
 
 void main() {
   testWidgets('MICROTRACE workstation app boots up and renders dashboard', (
@@ -17,7 +17,7 @@ void main() {
     expect(find.text('New session'), findsOneWidget);
     expect(find.byTooltip('Workstation settings'), findsOneWidget);
     expect(find.byTooltip('Local AI copilot'), findsOneWidget);
-    expect(find.byType(AiMark), findsWidgets);
+    expect(find.byType(AiEdgeCompanion), findsOneWidget);
   });
 
   testWidgets('settings opens as a bottom sheet from the dashboard', (

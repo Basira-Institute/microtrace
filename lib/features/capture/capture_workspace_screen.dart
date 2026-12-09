@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../app/theme/app_colors.dart';
+import '../../app/theme/app_tokens.dart';
 import '../../app/theme/app_typography.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/utils/haptics.dart';
@@ -417,27 +418,24 @@ class _CaptureWorkspaceScreenState extends ConsumerState<CaptureWorkspaceScreen>
     final sessions = ref.watch(sessionRepositoryProvider);
     final activeSession = _resolveOrCreateActiveSession(sessions);
     final currentSlide = _availableSlides[_selectedSlideIndex];
+    final t = context.tokens;
 
     return Scaffold(
-      backgroundColor: Colors.black,
+      backgroundColor: t.bg,
       appBar: ScientificAppBar(
         title: 'Capture Workspace',
         subtitle: '${activeSession.specimenCode} • ${activeSession.title}',
         actions: [
           IconButton(
             tooltip: 'Alignment Guidance',
-            icon: const Icon(
-              Icons.help_outline,
-              color: AppColors.signal,
-              size: 20,
-            ),
+            icon: Icon(Icons.help_outline, color: t.accent, size: 20),
             onPressed: _showGuidanceModal,
           ),
           IconButton(
             tooltip: 'Toggle Graticule & Reticle',
             icon: Icon(
               _showReticle ? Icons.grid_on : Icons.grid_off,
-              color: _showReticle ? AppColors.signal : Colors.white60,
+              color: _showReticle ? t.accent : t.textMuted,
               size: 20,
             ),
             onPressed: () => setState(() => _showReticle = !_showReticle),
@@ -447,7 +445,7 @@ class _CaptureWorkspaceScreenState extends ConsumerState<CaptureWorkspaceScreen>
             child: Text(
               'FINISH',
               style: AppTypography.technicalMono(
-                AppColors.signal,
+                t.accent,
                 fontSize: 11,
                 weight: FontWeight.w700,
               ),
@@ -642,147 +640,192 @@ class _CaptureWorkspaceScreenState extends ConsumerState<CaptureWorkspaceScreen>
 
           // Right Vertical Optical Floating Controls (Zoom, Torch, Locks, Exposure)
           Positioned(
-            right: 14,
-            top: 70,
-            child: Column(
-              children: [
-                // Zoom toggles
-                _buildFloatingControlGroup(
+            right: 12,
+            top: 64,
+            bottom:
+                (widget.sessionId == null ? 248.0 : 164.0) +
+                MediaQuery.viewPaddingOf(context).bottom,
+            child: Align(
+              alignment: Alignment.topRight,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    _zoomButton('1.0x', 1.0),
-                    const Divider(color: Colors.white24, height: 1),
-                    _zoomButton('2.0x', 2.0),
-                    const Divider(color: Colors.white24, height: 1),
-                    _zoomButton('4.0x', 4.0),
+                    // Zoom toggles
+                    _buildFloatingControlGroup(
+                      t,
+                      children: [
+                        _zoomButton(t, '1.0x', 1.0),
+                        Divider(color: t.border, height: 1),
+                        _zoomButton(t, '2.0x', 2.0),
+                        Divider(color: t.border, height: 1),
+                        _zoomButton(t, '4.0x', 4.0),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+
+                    // Optical Hardware Controls (Torch, Focus Lock, Exposure Lock)
+                    _buildFloatingControlGroup(
+                      t,
+                      children: [
+                        // Torch
+                        IconButton(
+                          tooltip: 'Toggle Illumination Torch',
+                          constraints: const BoxConstraints.tightFor(
+                            width: 42,
+                            height: 36,
+                          ),
+                          padding: EdgeInsets.zero,
+                          icon: Icon(
+                            _isTorchOn ? Icons.flash_on : Icons.flash_off,
+                            color: _isTorchOn ? t.accent : t.textMuted,
+                            size: 18,
+                          ),
+                          onPressed: _toggleTorch,
+                        ),
+                        Divider(color: t.border, height: 1),
+
+                        // Focus Lock
+                        IconButton(
+                          tooltip: _isFocusLocked
+                              ? 'Unlock Focus'
+                              : 'Lock Focus',
+                          constraints: const BoxConstraints.tightFor(
+                            width: 42,
+                            height: 36,
+                          ),
+                          padding: EdgeInsets.zero,
+                          icon: Icon(
+                            _isFocusLocked
+                                ? Icons.center_focus_strong
+                                : Icons.center_focus_weak,
+                            color: _isFocusLocked ? t.success : t.textMuted,
+                            size: 18,
+                          ),
+                          onPressed: _toggleFocusLock,
+                        ),
+                        Divider(color: t.border, height: 1),
+
+                        // Exposure Lock
+                        IconButton(
+                          tooltip: _isExposureLocked
+                              ? 'Unlock Exposure'
+                              : 'Lock Exposure',
+                          constraints: const BoxConstraints.tightFor(
+                            width: 42,
+                            height: 36,
+                          ),
+                          padding: EdgeInsets.zero,
+                          icon: Icon(
+                            _isExposureLocked ? Icons.lock : Icons.lock_open,
+                            color: _isExposureLocked ? t.success : t.textMuted,
+                            size: 18,
+                          ),
+                          onPressed: _toggleExposureLock,
+                        ),
+                        Divider(color: t.border, height: 1),
+
+                        // Exposure offset step
+                        IconButton(
+                          tooltip: 'Exposure +0.5 EV',
+                          constraints: const BoxConstraints.tightFor(
+                            width: 42,
+                            height: 34,
+                          ),
+                          padding: EdgeInsets.zero,
+                          icon: Icon(
+                            Icons.exposure_plus_1,
+                            color: t.textSecondary,
+                            size: 16,
+                          ),
+                          onPressed: () => _adjustExposure(_exposureStep),
+                        ),
+                        IconButton(
+                          tooltip: 'Exposure -0.5 EV',
+                          constraints: const BoxConstraints.tightFor(
+                            width: 42,
+                            height: 34,
+                          ),
+                          padding: EdgeInsets.zero,
+                          icon: Icon(
+                            Icons.exposure_neg_1,
+                            color: t.textSecondary,
+                            size: 16,
+                          ),
+                          onPressed: () => _adjustExposure(-_exposureStep),
+                        ),
+                        if (_availableCameras.length > 1) ...[
+                          Divider(color: t.border, height: 1),
+                          IconButton(
+                            tooltip: 'Switch Camera Sensor',
+                            constraints: const BoxConstraints.tightFor(
+                              width: 42,
+                              height: 36,
+                            ),
+                            padding: EdgeInsets.zero,
+                            icon: Icon(
+                              Icons.cameraswitch,
+                              color: t.textSecondary,
+                              size: 16,
+                            ),
+                            onPressed: _switchCamera,
+                          ),
+                        ],
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+
+                    // Slide Stage Selector (active in calibration mode)
+                    if (!_isCameraInitialized)
+                      _buildFloatingControlGroup(
+                        t,
+                        children: [
+                          IconButton(
+                            tooltip: 'Next Calibration Specimen',
+                            constraints: const BoxConstraints.tightFor(
+                              width: 42,
+                              height: 34,
+                            ),
+                            padding: EdgeInsets.zero,
+                            icon: Icon(
+                              Icons.swap_horiz,
+                              color: t.accent,
+                              size: 19,
+                            ),
+                            onPressed: () {
+                              setState(() {
+                                _selectedSlideIndex =
+                                    (_selectedSlideIndex + 1) %
+                                    _availableSlides.length;
+                                _sharpnessScore =
+                                    double.tryParse(
+                                      _availableSlides[_selectedSlideIndex]['sharpness']!,
+                                    ) ??
+                                    85.0;
+                              });
+                            },
+                          ),
+                          Text(
+                            'STAGE',
+                            style: AppTypography.technicalMono(
+                              t.textMuted,
+                              fontSize: 8.5,
+                              weight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                        ],
+                      ),
                   ],
                 ),
-                const SizedBox(height: 12),
-
-                // Optical Hardware Controls (Torch, Focus Lock, Exposure Lock)
-                _buildFloatingControlGroup(
-                  children: [
-                    // Torch
-                    IconButton(
-                      tooltip: 'Toggle Illumination Torch',
-                      icon: Icon(
-                        _isTorchOn ? Icons.flash_on : Icons.flash_off,
-                        color: _isTorchOn ? AppColors.signal : Colors.white60,
-                        size: 18,
-                      ),
-                      onPressed: _toggleTorch,
-                    ),
-                    const Divider(color: Colors.white24, height: 1),
-
-                    // Focus Lock
-                    IconButton(
-                      tooltip: _isFocusLocked ? 'Unlock Focus' : 'Lock Focus',
-                      icon: Icon(
-                        _isFocusLocked
-                            ? Icons.center_focus_strong
-                            : Icons.center_focus_weak,
-                        color: _isFocusLocked
-                            ? AppColors.passGreen
-                            : Colors.white60,
-                        size: 18,
-                      ),
-                      onPressed: _toggleFocusLock,
-                    ),
-                    const Divider(color: Colors.white24, height: 1),
-
-                    // Exposure Lock
-                    IconButton(
-                      tooltip: _isExposureLocked
-                          ? 'Unlock Exposure'
-                          : 'Lock Exposure',
-                      icon: Icon(
-                        _isExposureLocked ? Icons.lock : Icons.lock_open,
-                        color: _isExposureLocked
-                            ? AppColors.passGreen
-                            : Colors.white60,
-                        size: 18,
-                      ),
-                      onPressed: _toggleExposureLock,
-                    ),
-                    const Divider(color: Colors.white24, height: 1),
-
-                    // Exposure offset step
-                    IconButton(
-                      tooltip: 'Exposure +0.5 EV',
-                      icon: const Icon(
-                        Icons.exposure_plus_1,
-                        color: Colors.white70,
-                        size: 16,
-                      ),
-                      onPressed: () => _adjustExposure(_exposureStep),
-                    ),
-                    IconButton(
-                      tooltip: 'Exposure -0.5 EV',
-                      icon: const Icon(
-                        Icons.exposure_neg_1,
-                        color: Colors.white70,
-                        size: 16,
-                      ),
-                      onPressed: () => _adjustExposure(-_exposureStep),
-                    ),
-                    if (_availableCameras.length > 1) ...[
-                      const Divider(color: Colors.white24, height: 1),
-                      IconButton(
-                        tooltip: 'Switch Camera Sensor',
-                        icon: const Icon(
-                          Icons.cameraswitch,
-                          color: Colors.white70,
-                          size: 16,
-                        ),
-                        onPressed: _switchCamera,
-                      ),
-                    ],
-                  ],
-                ),
-                const SizedBox(height: 12),
-
-                // Slide Stage Selector (active in calibration mode)
-                if (!_isCameraInitialized)
-                  _buildFloatingControlGroup(
-                    children: [
-                      IconButton(
-                        tooltip: 'Next Calibration Specimen',
-                        icon: const Icon(
-                          Icons.swap_horiz,
-                          color: AppColors.signal,
-                          size: 20,
-                        ),
-                        onPressed: () {
-                          setState(() {
-                            _selectedSlideIndex =
-                                (_selectedSlideIndex + 1) %
-                                _availableSlides.length;
-                            _sharpnessScore =
-                                double.tryParse(
-                                  _availableSlides[_selectedSlideIndex]['sharpness']!,
-                                ) ??
-                                85.0;
-                          });
-                        },
-                      ),
-                      Text(
-                        'STAGE',
-                        style: AppTypography.technicalMono(
-                          Colors.white70,
-                          fontSize: 9,
-                          weight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                    ],
-                  ),
-              ],
+              ),
             ),
           ),
 
           // Bottom Shutter Controls & Captured Fields Filmstrip
           Positioned(
             bottom:
-                (widget.sessionId == null ? 88.0 : 0.0) +
+                (widget.sessionId == null ? 100.0 : 0.0) +
                 MediaQuery.viewPaddingOf(context).bottom,
             left: 0,
             right: 0,
@@ -809,9 +852,9 @@ class _CaptureWorkspaceScreenState extends ConsumerState<CaptureWorkspaceScreen>
                     widget.sessionId == null ? 12 : 16,
                   ),
                   decoration: BoxDecoration(
-                    color: Colors.black.withValues(alpha: 0.92),
-                    border: const Border(
-                      top: BorderSide(color: Color(0xFF1E293B), width: 1),
+                    color: t.surface.withValues(alpha: 0.96),
+                    border: Border(
+                      top: BorderSide(color: t.inkBorder, width: 1.5),
                     ),
                   ),
                   child: Row(
@@ -827,7 +870,7 @@ class _CaptureWorkspaceScreenState extends ConsumerState<CaptureWorkspaceScreen>
                               _isCameraInitialized
                                   ? 'OPTICAL CAMERAX FEED'
                                   : 'CALIBRATION TARGET',
-                              style: AppTypography.label(Colors.white60),
+                              style: AppTypography.label(t.textMuted),
                             ),
                             Text(
                               _isCameraInitialized
@@ -835,7 +878,7 @@ class _CaptureWorkspaceScreenState extends ConsumerState<CaptureWorkspaceScreen>
                                   : currentSlide['name']!,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: AppTypography.body(Colors.white).copyWith(
+                              style: AppTypography.body(t.textPrimary).copyWith(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w600,
                               ),
@@ -853,35 +896,36 @@ class _CaptureWorkspaceScreenState extends ConsumerState<CaptureWorkspaceScreen>
                               ? null
                               : () => _triggerCapture(activeSession),
                           child: Container(
-                            width: 68,
-                            height: 68,
+                            width: 66,
+                            height: 66,
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
-                              border: Border.all(color: Colors.white, width: 3),
+                              border: Border.all(
+                                color: t.inkBorder,
+                                width: 2.5,
+                              ),
                               color: Colors.transparent,
                             ),
                             child: Center(
                               child: Container(
-                                width: 54,
-                                height: 54,
+                                width: 52,
+                                height: 52,
                                 decoration: BoxDecoration(
                                   shape: BoxShape.circle,
-                                  color: _isCapturing
-                                      ? Colors.grey
-                                      : AppColors.signal,
+                                  color: _isCapturing ? t.textMuted : t.accent,
                                 ),
                                 child: _isCapturing
-                                    ? const Padding(
-                                        padding: EdgeInsets.all(14),
+                                    ? Padding(
+                                        padding: const EdgeInsets.all(14),
                                         child: CircularProgressIndicator(
                                           strokeWidth: 2,
-                                          color: Colors.black,
+                                          color: t.onAccent,
                                         ),
                                       )
-                                    : const Icon(
+                                    : Icon(
                                         Icons.camera,
-                                        color: Colors.black,
-                                        size: 28,
+                                        color: t.onAccent,
+                                        size: 26,
                                       ),
                               ),
                             ),
@@ -899,25 +943,30 @@ class _CaptureWorkspaceScreenState extends ConsumerState<CaptureWorkspaceScreen>
                               onPressed: () =>
                                   context.push('/session/${activeSession.id}'),
                               style: FilledButton.styleFrom(
-                                backgroundColor: const Color(0xFF1E293B),
+                                backgroundColor: t.pillSurface,
+                                foregroundColor: t.textPrimary,
+                                side: BorderSide(
+                                  color: t.inkBorder,
+                                  width: 1.5,
+                                ),
                                 padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
+                                  horizontal: 12,
                                   vertical: 10,
                                 ),
                               ),
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  const Icon(
+                                  Icon(
                                     Icons.checklist,
                                     size: 16,
-                                    color: AppColors.signal,
+                                    color: t.isDark ? t.accent : t.textPrimary,
                                   ),
                                   const SizedBox(width: 4),
                                   Text(
                                     'REVIEW (${activeSession.images.length})',
                                     style: AppTypography.technicalMono(
-                                      Colors.white,
+                                      t.textPrimary,
                                       fontSize: 10,
                                       weight: FontWeight.w700,
                                     ),
@@ -939,33 +988,36 @@ class _CaptureWorkspaceScreenState extends ConsumerState<CaptureWorkspaceScreen>
     );
   }
 
-  Widget _buildFloatingControlGroup({required List<Widget> children}) {
+  Widget _buildFloatingControlGroup(
+    AppTokens t, {
+    required List<Widget> children,
+  }) {
     return Container(
-      width: 48,
+      width: 44,
       decoration: BoxDecoration(
-        color: Colors.black.withOpacity(0.75),
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: const Color(0xFF334155), width: 1),
+        color: t.surface.withValues(alpha: 0.92),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: t.inkBorder, width: 1.5),
       ),
       child: Column(mainAxisSize: MainAxisSize.min, children: children),
     );
   }
 
-  Widget _zoomButton(String label, double zoom) {
+  Widget _zoomButton(AppTokens t, String label, double zoom) {
     final isSelected = _currentZoomLevel == zoom;
     return InkWell(
       onTap: () => _setZoom(zoom),
       child: Container(
-        height: 36,
+        height: 32,
         alignment: Alignment.center,
-        color: isSelected
-            ? AppColors.signal.withOpacity(0.25)
-            : Colors.transparent,
+        color: isSelected ? t.pillSurface : Colors.transparent,
         child: Text(
           label,
           style: AppTypography.technicalMono(
-            isSelected ? AppColors.signal : Colors.white70,
-            fontSize: 11,
+            isSelected
+                ? (t.isDark ? t.accent : t.textPrimary)
+                : t.textSecondary,
+            fontSize: 10.5,
             weight: isSelected ? FontWeight.w700 : FontWeight.w500,
           ),
         ),
