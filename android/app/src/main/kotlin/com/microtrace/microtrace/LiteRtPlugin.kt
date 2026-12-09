@@ -131,7 +131,7 @@ class LiteRtPlugin(
             try {
                 val compat = CompatibilityList()
                 if (compat.isDelegateSupportedOnThisDevice) {
-                    val delegate = GpuDelegate(compat.bestOptionsForThisDevice)
+                    val delegate = GpuDelegate()
                     val opts = Interpreter.Options().apply {
                         addDelegate(delegate)
                         setNumThreads(4)
