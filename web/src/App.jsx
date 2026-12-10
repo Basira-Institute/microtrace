@@ -822,7 +822,7 @@ function App() {
             <span>A PRODUCT OF</span>
             <a href="https://bias.science" target="_blank" rel="noreferrer">
               <img
-                src={BIAS_LOGO}
+                src={biasLogo}
                 alt="BIAS — Basira Institute for Advanced Science"
               />
             </a>
