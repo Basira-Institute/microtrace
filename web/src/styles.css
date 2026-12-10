@@ -237,10 +237,12 @@ button{font:inherit}
 .hero h1 em{position:relative;display:inline-block;text-shadow:1px 0 #a2b78a,-1px 0 #b4c8d0;animation:quiet-glitch 8s steps(1,end) infinite}
 @keyframes quiet-glitch{0%,91%,94%,100%{transform:translateX(0);text-shadow:1px 0 #a2b78a,-1px 0 #b4c8d0}92%{transform:translateX(2px);text-shadow:-2px 0 #a2b78a,2px 0 #b4c8d0}93%{transform:translateX(-1px);text-shadow:2px 0 #a2b78a,-2px 0 #b4c8d0}}
 
-.principles{position:relative;isolation:isolate;background:transparent;color:#f4f2eb;margin-block:70px 40px;overflow:hidden}
-.principles::before{content:"";position:absolute;z-index:-1;inset:0 0;background:var(--deep);border-radius:48% 52% 3% 2% / 4% 3% 2% 2%;transform:rotate(-.35deg)}
-.principles::after{content:"";position:absolute;z-index:-1;left:0;right:0;bottom:-18px;height:58px;background:var(--deep);clip-path:polygon(0 0,8% 28%,19% 10%,31% 35%,45% 12%,58% 31%,70% 8%,84% 26%,94% 6%,100% 20%,100% 100%,0 100%)}
-.principles>.wrap{padding-block:130px 145px}
+.principles{position:relative;isolation:isolate;background:var(--deep);color:#f4f2eb;margin-block:88px 64px;overflow:visible}
+.principles-wave{display:block;position:absolute;left:0;width:100%;height:56px;pointer-events:none;z-index:1}
+.principles-wave-top{top:-55px}
+.principles-wave-bottom{bottom:-55px}
+.principles-wave path{fill:var(--deep)}
+.principles>.wrap{padding-block:88px 104px}
 .principles .section-heading{position:relative}
 .principles .section-index{color:#b1c29d}
 .principles .principle-grid{border-top:1px solid #596257;border-bottom:1px solid #596257}
@@ -373,14 +375,46 @@ button{font:inherit}
   margin-top: 12px;
 }
 
-.aiko-peek {
+.field-media {
+  position: relative;
+  margin: 10px auto 8px;
+  aspect-ratio: 1 / 1;
+  width: 100%;
+  max-width: 480px;
+  overflow: hidden;
+  background: #06080d;
+  border: 1px solid rgba(200, 247, 81, 0.28);
+}
+
+.field-photo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.field-reticle-overlay {
   position: absolute;
-  top: -42px;
-  right: 14px;
-  width: 44px;
-  height: 48px;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   pointer-events: none;
-  image-rendering: pixelated;
+}
+
+.record-media {
+  position: relative;
+  margin: 12px 0;
+  aspect-ratio: 16 / 9;
+  width: 100%;
+  overflow: hidden;
+  border: 1px solid var(--muted-line);
+}
+
+.record-photo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 body {

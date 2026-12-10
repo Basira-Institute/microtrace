@@ -106,137 +106,47 @@ function FieldArtwork() {
   return (
     <div
       className="field-art"
-      aria-label="Illustrative microscope field showing fungal structures"
+      aria-label="40x brightfield micrograph of branching fungal hyphae and conidia"
     >
       <div className="field-top">
         <span>MICROSCOPY / FIELD 014</span>
         <span>40× OBJECTIVE</span>
       </div>
-      <svg
-        className="field-svg"
-        viewBox="0 0 620 620"
-        role="img"
-        aria-label="Illustrative microscopy field with branching hyphae and spores"
-      >
-        <defs>
-          <clipPath id="lensClip">
-            <circle cx="310" cy="310" r="268" />
-          </clipPath>
-          <radialGradient id="lensBg">
-            <stop offset="0" stopColor="#263829" />
-            <stop offset=".72" stopColor="#162119" />
-            <stop offset="1" stopColor="#0a100c" />
-          </radialGradient>
-          <filter id="soft">
-            <feGaussianBlur stdDeviation="3" />
-          </filter>
-        </defs>
-        <circle cx="310" cy="310" r="278" fill="#06080d" />
-        <circle cx="310" cy="310" r="268" fill="url(#lensBg)" />
-        <g clipPath="url(#lensClip)" fill="none" strokeLinecap="round">
-          <g stroke="#9ed62b" strokeWidth="8" opacity=".82">
-            <path d="M60 500 C155 420 178 360 242 312 S350 238 410 160 S515 90 575 35" />
-            <path d="M160 404 C115 365 95 315 55 285 M235 320 C220 258 182 216 151 166" />
-            <path d="M340 254 C350 320 405 357 465 380 S540 430 582 505" />
-            <path d="M406 164 C380 115 389 72 415 35 M470 105 C500 145 535 155 590 160" />
-            <path d="M250 310 C280 360 277 422 250 480" />
-          </g>
-          <g stroke="#dcff8a" strokeWidth="2.2" opacity=".85">
-            <path d="M60 500 C155 420 178 360 242 312 S350 238 410 160 S515 90 575 35" />
-            <path d="M160 404 C115 365 95 315 55 285 M235 320 C220 258 182 216 151 166" />
-            <path d="M340 254 C350 320 405 357 465 380 S540 430 582 505" />
-          </g>
-          <g fill="#495b46" stroke="#c8f751" strokeWidth="2">
-            <ellipse
-              cx="110"
-              cy="449"
-              rx="14"
-              ry="21"
-              transform="rotate(42 110 449)"
-            />
-            <ellipse
-              cx="179"
-              cy="369"
-              rx="12"
-              ry="18"
-              transform="rotate(28 179 369)"
-            />
-            <ellipse
-              cx="292"
-              cy="278"
-              rx="15"
-              ry="20"
-              transform="rotate(53 292 278)"
-            />
-            <ellipse
-              cx="375"
-              cy="208"
-              rx="13"
-              ry="18"
-              transform="rotate(28 375 208)"
-            />
-            <ellipse
-              cx="485"
-              cy="112"
-              rx="16"
-              ry="21"
-              transform="rotate(40 485 112)"
-            />
-            <ellipse
-              cx="452"
-              cy="373"
-              rx="15"
-              ry="20"
-              transform="rotate(-38 452 373)"
-            />
-            <ellipse
-              cx="260"
-              cy="437"
-              rx="14"
-              ry="19"
-              transform="rotate(12 260 437)"
-            />
-          </g>
-          <g fill="#c8f751" opacity=".25" filter="url(#soft)">
-            {Array.from({ length: 28 }, (_, i) => (
-              <circle
-                key={i}
-                cx={((i * 83 + 47) % 590) + 15}
-                cy={((i * 137 + 61) % 590) + 15}
-                r={(i % 4) + 4}
-              />
-            ))}
-          </g>
-        </g>
-        <circle
-          cx="310"
-          cy="310"
-          r="268"
-          fill="none"
-          stroke="#c8f751"
-          strokeWidth="2"
-          opacity=".75"
+      <div className="field-media">
+        <img
+          src="/optical-field.jpg"
+          alt="40x brightfield optical micrograph showing septate fungal hyphae and oval conidia clusters"
+          className="field-photo"
         />
-        <path
-          d="M310 34v18 M310 568v18 M34 310h18 M568 310h18"
-          stroke="#c8f751"
-          strokeWidth="2"
-          opacity=".85"
-        />
-        <circle cx="310" cy="310" r="5" fill="#c8f751" />
-      </svg>
+        <svg
+          className="field-reticle-overlay"
+          viewBox="0 0 400 400"
+          aria-hidden="true"
+        >
+          <path
+            d="M200 18v22 M200 360v22 M18 200h22 M360 200h22"
+            stroke="#c8f751"
+            strokeWidth="1.5"
+            opacity=".8"
+          />
+          <circle
+            cx="200"
+            cy="200"
+            r="4"
+            fill="none"
+            stroke="#c8f751"
+            strokeWidth="1.2"
+            opacity=".85"
+          />
+        </svg>
+      </div>
       <div className="field-bottom">
         <span>CALIBRATED OPTICAL FIELD</span>
-        <span>MICROTRACE / v0.4.1</span>
+        <span>MICROTRACE / v0.4.2</span>
       </div>
       <div className="field-note">
         <span className="live-dot"></span> ON-DEVICE READY
       </div>
-      <img
-        src="/aiko.png"
-        alt="Aiko AI companion"
-        className="aiko-peek"
-      />
     </div>
   );
 }
@@ -419,10 +329,10 @@ function App() {
           </p>
         </div>
         <div className="companion-intro">
-          <span className="dot-label">SHIPPED IN v0.4.1</span>
+          <span className="dot-label">OFFLINE WORKSTATION</span>
           <p>
-            Everything below runs natively on Android in Daylight or AMOLED
-            mode.
+            Every module runs locally on Android—no external server, no cloud
+            API, and no internet connection required during bench work.
           </p>
         </div>
         <div className="companion-grid">
@@ -571,6 +481,14 @@ function App() {
       </section>
 
       <section className="principles" id="principles">
+        <svg
+          className="principles-wave principles-wave-top"
+          viewBox="0 0 1440 56"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        >
+          <path d="M0,48 C320,4 640,56 960,22 C1180,0 1340,18 1440,32 L1440,56 L0,56 Z" />
+        </svg>
         <div className="wrap section-pad">
           <div className="section-heading light-heading">
             <div>
@@ -625,6 +543,14 @@ function App() {
             </article>
           </div>
         </div>
+        <svg
+          className="principles-wave principles-wave-bottom"
+          viewBox="0 0 1440 56"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        >
+          <path d="M0,0 L1440,0 L1440,18 C1180,54 840,10 480,38 C240,56 100,32 0,18 Z" />
+        </svg>
       </section>
 
       <section className="record-section wrap section-pad">
@@ -654,59 +580,13 @@ function App() {
               <span>FIELD RECORD / 014</span>
               <span>SIGNED OFF</span>
             </div>
-            <svg
-              viewBox="0 0 440 210"
-              role="img"
-              aria-label="Abstract microscope field drawing"
-            >
-              <defs>
-                <clipPath id="recordClip">
-                  <rect x="8" y="8" width="424" height="194" />
-                </clipPath>
-              </defs>
-              <rect x="8" y="8" width="424" height="194" fill="#131a25" />
-              <g
-                clipPath="url(#recordClip)"
-                fill="none"
-                stroke="#9ed62b"
-                strokeWidth="5"
-                strokeLinecap="round"
-              >
-                <path d="M-10 170 C55 120 88 144 142 90 S232 102 278 52 S368 35 455 -5" />
-                <path d="M142 90 C130 45 95 28 68 -10 M278 52 C300 94 344 116 400 120" />
-                <path d="M216 108 C200 142 215 170 248 220" />
-              </g>
-              <g fill="#c8f751" stroke="#06080d" strokeWidth="2">
-                <ellipse
-                  cx="104"
-                  cy="129"
-                  rx="9"
-                  ry="14"
-                  transform="rotate(42 104 129)"
-                />
-                <ellipse
-                  cx="236"
-                  cy="89"
-                  rx="10"
-                  ry="14"
-                  transform="rotate(32 236 89)"
-                />
-                <ellipse
-                  cx="355"
-                  cy="75"
-                  rx="10"
-                  ry="14"
-                  transform="rotate(42 355 75)"
-                />
-              </g>
-              <path
-                d="M220 8v194M8 105h424"
-                stroke="#c8f751"
-                strokeWidth="1"
-                opacity=".4"
-                strokeDasharray="4 5"
+            <div className="record-media">
+              <img
+                src="/field-record.jpg"
+                alt="40x KOH wet-mount brightfield micrograph of fungal hyphae morphology"
+                className="record-photo"
               />
-            </svg>
+            </div>
             <div className="record-sheet-meta">
               <span>OBSERVATION</span>
               <strong>Hyphal morphology · Class H2</strong>
