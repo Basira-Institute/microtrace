@@ -348,6 +348,41 @@ button{font:inherit}
   --muted-line: #22242a;
 }
 
+/* Tactile Folder Tab on Companion Cards & Workflow Detail */
+.companion-card {
+  position: relative;
+  margin-top: 12px;
+  border-top-left-radius: 0;
+}
+
+.companion-card::before,
+.workflow-detail::before {
+  content: '';
+  position: absolute;
+  top: -12px;
+  left: -1.5px;
+  width: 96px;
+  height: 12px;
+  background: var(--signal);
+  border: 1.5px solid var(--ink);
+  border-bottom: 0;
+}
+
+.workflow-detail {
+  position: relative;
+  margin-top: 12px;
+}
+
+.aiko-peek {
+  position: absolute;
+  top: -42px;
+  right: 14px;
+  width: 44px;
+  height: 48px;
+  pointer-events: none;
+  image-rendering: pixelated;
+}
+
 body {
   background: var(--paper);
   color: var(--ink);

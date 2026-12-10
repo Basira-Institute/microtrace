@@ -24,8 +24,7 @@ const biasLogo =
   'https://raw.githubusercontent.com/Basira-Institute/microtrace/main/docs/branding/BIAS-logo-white.png';
 
 const themes = [
-  { id: 'light', label: 'DAYLIGHT', color: '#F5F7FB' },
-  { id: 'dark', label: 'DARKROOM', color: '#06080D' },
+  { id: 'light', label: 'LIGHT', color: '#F5F7FB' },
   { id: 'amoled', label: 'AMOLED', color: '#000000' },
 ];
 
@@ -233,6 +232,11 @@ function FieldArtwork() {
       <div className="field-note">
         <span className="live-dot"></span> ON-DEVICE READY
       </div>
+      <img
+        src="/aiko.png"
+        alt="Aiko AI companion"
+        className="aiko-peek"
+      />
     </div>
   );
 }
@@ -417,8 +421,8 @@ function App() {
         <div className="companion-intro">
           <span className="dot-label">SHIPPED IN v0.4.1</span>
           <p>
-            Everything below runs natively on Android in Daylight, Darkroom, or
-            AMOLED mode.
+            Everything below runs natively on Android in Daylight or AMOLED
+            mode.
           </p>
         </div>
         <div className="companion-grid">
