@@ -1014,76 +1014,102 @@ class _Composer extends StatelessWidget {
     final canSend = hasText && !isStreaming;
     final keyboard = MediaQuery.viewInsetsOf(context).bottom;
 
-    return Padding(
-      padding: EdgeInsets.fromLTRB(
-        14,
-        6,
-        14,
-        keyboard > 0 ? 10 : 14 + MediaQuery.paddingOf(context).bottom,
-      ),
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(16, 6, 6, 6),
-        decoration: BoxDecoration(
-          color: t.surface,
-          borderRadius: BorderRadius.circular(28),
-          border: Border.all(color: t.inkBorder, width: 1.5),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: t.isDark ? 0.28 : 0.06),
-              blurRadius: 16,
-              offset: const Offset(0, 6),
-            ),
-          ],
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            Expanded(
-              child: TextField(
-                controller: controller,
-                focusNode: focusNode,
-                minLines: 1,
-                maxLines: 5,
-                textInputAction: TextInputAction.send,
-                onChanged: (_) => onChanged(),
-                onSubmitted: (_) {
-                  if (canSend) onSend();
-                },
-                style: AppTypography.body(t.textPrimary)
-                    .copyWith(fontSize: 14.5, height: 1.45),
-                decoration: InputDecoration(
-                  filled: false,
-                  isDense: true,
-                  border: InputBorder.none,
-                  enabledBorder: InputBorder.none,
-                  focusedBorder: InputBorder.none,
-                  hintText: isStreaming
-                      ? 'Generating response…'
-                      : 'Ask Microtrace AI…',
-                  hintStyle: AppTypography.body(t.textMuted)
-                      .copyWith(fontSize: 14.5),
-                  contentPadding: const EdgeInsets.symmetric(vertical: 11),
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Positioned(
+          left: -40,
+          right: -40,
+          bottom: 0,
+          height: 260,
+          child: IgnorePointer(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: RadialGradient(
+                  center: const Alignment(0, 1.05),
+                  radius: 1.0,
+                  colors: [
+                    t.accent.withValues(alpha: t.isDark ? 0.18 : 0.24),
+                    t.accent.withValues(alpha: 0.0),
+                  ],
                 ),
               ),
             ),
-            const SizedBox(width: 8),
-            if (isStreaming)
-              _SendButton(
-                icon: Icons.stop_rounded,
-                enabled: true,
-                onTap: onStop,
-                enabledColor: t.danger,
-              )
-            else
-              _SendButton(
-                icon: Icons.arrow_upward_rounded,
-                enabled: canSend,
-                onTap: onSend,
-                enabledColor: t.accent,
-              ),
-          ],
+          ),
         ),
-      ),
+        Padding(
+          padding: EdgeInsets.fromLTRB(
+            14,
+            6,
+            14,
+            keyboard > 0 ? 10 : 14 + MediaQuery.paddingOf(context).bottom,
+          ),
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(16, 6, 6, 6),
+            decoration: BoxDecoration(
+              color: t.surface,
+              borderRadius: BorderRadius.circular(28),
+              border: Border.all(color: t.inkBorder, width: 1.5),
+              boxShadow: [
+                BoxShadow(
+                  color: t.accent.withValues(alpha: t.isDark ? 0.16 : 0.20),
+                  blurRadius: 36,
+                  spreadRadius: 2,
+                  offset: const Offset(0, 8),
+                ),
+              ],
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: controller,
+                    focusNode: focusNode,
+                    minLines: 1,
+                    maxLines: 5,
+                    textInputAction: TextInputAction.send,
+                    onChanged: (_) => onChanged(),
+                    onSubmitted: (_) {
+                      if (canSend) onSend();
+                    },
+                    style: AppTypography.body(t.textPrimary)
+                        .copyWith(fontSize: 14.5, height: 1.45),
+                    decoration: InputDecoration(
+                      filled: false,
+                      isDense: true,
+                      border: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
+                      hintText: isStreaming
+                          ? 'Generating response…'
+                          : 'Ask Microtrace AI…',
+                      hintStyle: AppTypography.body(t.textMuted)
+                          .copyWith(fontSize: 14.5),
+                      contentPadding: const EdgeInsets.symmetric(vertical: 11),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                if (isStreaming)
+                  _SendButton(
+                    icon: Icons.stop_rounded,
+                    enabled: true,
+                    onTap: onStop,
+                    enabledColor: t.danger,
+                  )
+                else
+                  _SendButton(
+                    icon: Icons.arrow_upward_rounded,
+                    enabled: canSend,
+                    onTap: onSend,
+                    enabledColor: t.accent,
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
