@@ -1,14 +1,27 @@
-/// Settings for the on-device OpenAI-compatible model server.
+/// Execution backend for the MICROTRACE AI Copilot.
+enum AiBackendMode {
+  /// Runs a `.gguf` model directly inside the app via `llamadart` (`llama.cpp`).
+  onDevice,
+
+  /// Connects to an optional external OpenAI-compatible HTTP server (e.g. Clearport).
+  externalServer,
+}
+
+/// Settings for the MICROTRACE AI Copilot.
 ///
-/// Defaults match the Clearport / llama.cpp Termux setup used on the phone:
-/// `clearport start` serves an OpenAI-compatible API at 127.0.0.1:8080/v1.
+/// Defaults to [AiBackendMode.onDevice] so no Termux or external server is
+/// required once a `.gguf` model is selected or downloaded in Settings.
 class AssistantSettings {
+  final AiBackendMode backendMode;
+  final String localModelPath;
   final String baseUrl;
   final String model;
   final String apiKey;
   final double temperature;
 
   const AssistantSettings({
+    this.backendMode = AiBackendMode.onDevice,
+    this.localModelPath = '',
     this.baseUrl = defaultBaseUrl,
     this.model = '',
     this.apiKey = '',
@@ -37,8 +50,6 @@ class AssistantSettings {
 
     final uri = Uri.tryParse(value);
     if (uri != null) {
-      // Normalize 'localhost' to IPv4 '127.0.0.1' so on-device Android networking
-      // connects to the IPv4 loopback where Termux llama-server binds.
       var host = uri.host;
       if (host.toLowerCase() == 'localhost') {
         host = '127.0.0.1';
@@ -55,12 +66,16 @@ class AssistantSettings {
   }
 
   AssistantSettings copyWith({
+    AiBackendMode? backendMode,
+    String? localModelPath,
     String? baseUrl,
     String? model,
     String? apiKey,
     double? temperature,
   }) {
     return AssistantSettings(
+      backendMode: backendMode ?? this.backendMode,
+      localModelPath: localModelPath ?? this.localModelPath,
       baseUrl: baseUrl ?? this.baseUrl,
       model: model ?? this.model,
       apiKey: apiKey ?? this.apiKey,
@@ -69,6 +84,8 @@ class AssistantSettings {
   }
 
   Map<String, dynamic> toJson() => {
+    'backendMode': backendMode.name,
+    'localModelPath': localModelPath,
     'baseUrl': baseUrl,
     'model': model,
     'apiKey': apiKey,
@@ -76,7 +93,13 @@ class AssistantSettings {
   };
 
   static AssistantSettings fromJson(Map<String, dynamic> json) {
+    final modeName = json['backendMode'] as String?;
+    final mode = modeName == AiBackendMode.externalServer.name
+        ? AiBackendMode.externalServer
+        : AiBackendMode.onDevice;
     return AssistantSettings(
+      backendMode: mode,
+      localModelPath: (json['localModelPath'] as String?) ?? '',
       baseUrl: (json['baseUrl'] as String?) ?? defaultBaseUrl,
       model: (json['model'] as String?) ?? '',
       apiKey: (json['apiKey'] as String?) ?? '',

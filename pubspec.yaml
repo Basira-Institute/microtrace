@@ -49,6 +49,8 @@ dependencies:
   camera: ^0.12.2
   image: ^4.13.1
   crypto: ^3.0.6
+  llamadart: ^0.26.2
+  file_picker: ^13.6.1
 
 dev_dependencies:
   flutter_test:
