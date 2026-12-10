@@ -728,3 +728,155 @@ body {
     display: none;
   }
 }
+
+
+/* ── Distinct Organic Blob Section Transitions ──────────────────────────── */
+.statement {
+  position: relative;
+  border-block: 0;
+  margin-block: 48px;
+}
+
+.section-blob {
+  display: block;
+  position: absolute;
+  left: 0;
+  width: 100%;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.statement-blob-top {
+  top: -47px;
+  height: 48px;
+}
+
+.statement-blob-bottom {
+  bottom: -47px;
+  height: 48px;
+}
+
+.statement-blob-top path,
+.statement-blob-bottom path {
+  fill: var(--surface-alt);
+}
+
+.download-band {
+  position: relative;
+  border-top: 0;
+  margin-block: 72px;
+}
+
+.download-blob-top {
+  top: -63px;
+  height: 64px;
+}
+
+.download-blob-bottom {
+  bottom: -63px;
+  height: 64px;
+}
+
+.download-blob-top path,
+.download-blob-bottom path {
+  fill: #0d121b;
+}
+
+/* ── Interactive Scroll-Following Aiko Companion ────────────────────────── */
+.aiko-dock {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.aiko-dock.tucked {
+  right: -12px;
+}
+
+.aiko-bubble {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1.5px solid var(--ink);
+  box-shadow: 3px 3px 0 var(--shadow-ink);
+  font: 700 10px var(--pixel);
+}
+
+.aiko-tuck {
+  border: 0;
+  background: var(--surface-alt);
+  color: var(--ink);
+  width: 18px;
+  height: 18px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.aiko-stage {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+  transition: transform 0.16s ease;
+}
+
+.aiko-stage:hover {
+  transform: translateY(-3px);
+}
+
+.aiko-canvas {
+  display: block;
+  width: 76px;
+  height: 82px;
+  filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.22));
+}
+
+.aiko-controls {
+  display: inline-flex;
+  gap: 4px;
+  background: var(--surface);
+  border: 1.5px solid var(--ink);
+  box-shadow: 3px 3px 0 var(--shadow-ink);
+  padding: 3px;
+}
+
+.aiko-controls button {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font: 700 9px var(--pixel);
+  padding: 4px 7px;
+  cursor: pointer;
+}
+
+.aiko-controls button.active,
+.aiko-controls button:hover {
+  background: var(--signal);
+  color: var(--signal-ink);
+}
+
+@media (max-width: 620px) {
+  .aiko-dock {
+    right: 12px;
+    bottom: 12px;
+  }
+
+  .aiko-canvas {
+    width: 64px;
+    height: 70px;
+  }
+
+  .aiko-controls {
+    display: none;
+  }
+}

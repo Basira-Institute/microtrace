@@ -16,6 +16,7 @@ import {
   Cpu,
   Bot,
 } from 'lucide-react';
+import AikoCompanion from './AikoCompanion.jsx';
 
 const RELEASE = 'https://github.com/Basira-Institute/microtrace/releases/latest';
 const REPO = 'https://github.com/Basira-Institute/microtrace';
@@ -98,7 +99,7 @@ const faqs = [
   ],
   [
     'Where can I get the Android app?',
-    'The latest v0.4.1 Android APK (130 MB with bundled LiteRT & llama.cpp runtimes) is published on GitHub Releases.',
+    'The latest v0.4.2 Android APK (130 MB with bundled LiteRT & llama.cpp runtimes) is published on GitHub Releases.',
   ],
 ];
 
@@ -254,7 +255,7 @@ function App() {
               target="_blank"
               rel="noreferrer"
             >
-              Get MICROTRACE v0.4.1 <ArrowUpRight size={17} />
+              Get MICROTRACE v0.4.2 <ArrowUpRight size={17} />
             </a>
             <a className="text-link" href="#workstation">
               Explore the workstation <ArrowDown size={15} />
@@ -297,6 +298,14 @@ function App() {
       </section>
 
       <section className="statement">
+        <svg
+          className="section-blob statement-blob-top"
+          viewBox="0 0 1440 48"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        >
+          <path d="M0,48 C280,10 520,44 860,14 C1120,-8 1300,24 1440,36 L1440,48 L0,48 Z" />
+        </svg>
         <div className="wrap statement-inner">
           <span className="section-index">01 — THE IDEA</span>
           <div>
@@ -311,6 +320,14 @@ function App() {
             </p>
           </div>
         </div>
+        <svg
+          className="section-blob statement-blob-bottom"
+          viewBox="0 0 1440 48"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        >
+          <path d="M0,0 L1440,0 L1440,14 C1180,46 880,6 540,34 C290,54 120,26 0,12 Z" />
+        </svg>
       </section>
 
       <section className="companion wrap section-pad" id="companion">
@@ -606,6 +623,14 @@ function App() {
       </section>
 
       <section className="download-band">
+        <svg
+          className="section-blob download-blob-top"
+          viewBox="0 0 1440 64"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        >
+          <path d="M0,22 C210,64 490,4 780,38 C1040,68 1260,8 1440,28 L1440,64 L0,64 Z" />
+        </svg>
         <div className="wrap download-inner">
           <div>
             <span className="section-index">06 — GET THE APP</span>
@@ -615,7 +640,7 @@ function App() {
               <em>what you can see.</em>
             </h2>
             <p>
-              Download the v0.4.1 Android release (130 MB) and pair your phone
+              Download the v0.4.2 Android release (130 MB) and pair your phone
               with a compatible optical microscope.
             </p>
             <a
@@ -631,13 +656,21 @@ function App() {
             <span className="download-mark">
               <Aperture size={48} />
             </span>
-            <span>MICROTRACE / ANDROID v0.4.1</span>
+            <span>MICROTRACE / ANDROID v0.4.2</span>
             <span>Latest release on GitHub</span>
             <a href={ML_REPO} target="_blank" rel="noreferrer">
               View ML repository <ArrowUpRight size={14} />
             </a>
           </div>
         </div>
+        <svg
+          className="section-blob download-blob-bottom"
+          viewBox="0 0 1440 64"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        >
+          <path d="M0,0 L1440,0 L1440,36 C1220,4 960,58 640,26 C380,0 160,48 0,24 Z" />
+        </svg>
       </section>
 
       <section className="faq wrap section-pad" id="questions">
@@ -715,6 +748,7 @@ function App() {
           <span>RESEARCH USE ONLY</span>
         </div>
       </footer>
+      <AikoCompanion />
     </main>
   );
 }
