@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -6,10 +8,11 @@ import '../../app/theme/app_tokens.dart';
 import '../../app/theme/app_typography.dart';
 import '../../core/utils/haptics.dart';
 import '../../core/widgets/ai_edge_companion.dart';
-import '../../core/widgets/ai_mark.dart';
+import '../../core/widgets/pet_sprite_view.dart';
 import '../../shared/models/assistant_message.dart';
 import '../../shared/models/session.dart';
 import '../../shared/services/local_ai_service.dart';
+import '../../shared/services/pet_companion_provider.dart';
 import '../../shared/services/session_repository.dart';
 import '../settings/settings_screen.dart';
 import 'assistant_controller.dart';
@@ -572,7 +575,7 @@ class _MessageList extends StatelessWidget {
   }
 }
 
-class _MessageBubble extends StatelessWidget {
+class _MessageBubble extends ConsumerStatefulWidget {
   final AssistantMessage message;
   final String? modelLabel;
   final bool isStreaming;
@@ -584,9 +587,71 @@ class _MessageBubble extends StatelessWidget {
   });
 
   @override
+  ConsumerState<_MessageBubble> createState() => _MessageBubbleState();
+}
+
+class _MessageBubbleState extends ConsumerState<_MessageBubble> {
+  static const List<String> _streamWords = [
+    'Cooking…',
+    'Focusing lens…',
+    'Staining slide…',
+    'Percolating…',
+    'Synthesizing…',
+  ];
+
+  Timer? _emoteTimer;
+  PetAnimState _anim = PetAnimState.idle;
+  int _wordIdx = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _syncEmoteLoop();
+  }
+
+  @override
+  void didUpdateWidget(covariant _MessageBubble oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.isStreaming != widget.isStreaming) {
+      _syncEmoteLoop();
+    }
+  }
+
+  void _syncEmoteLoop() {
+    _emoteTimer?.cancel();
+    _emoteTimer = null;
+    if (widget.isStreaming) {
+      _anim = PetAnimState.inspect;
+      _emoteTimer = Timer.periodic(const Duration(milliseconds: 1700), (_) {
+        if (!mounted) return;
+        setState(() {
+          _wordIdx = (_wordIdx + 1) % _streamWords.length;
+          _anim = switch (_wordIdx % 3) {
+            0 => PetAnimState.inspect,
+            1 => PetAnimState.jog,
+            _ => PetAnimState.wave,
+          };
+        });
+      });
+    } else if (widget.message.role == AssistantRole.assistant &&
+        !widget.message.isError) {
+      _anim = PetAnimState.wave;
+      _emoteTimer = Timer(const Duration(milliseconds: 1400), () {
+        if (mounted) setState(() => _anim = PetAnimState.idle);
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _emoteTimer?.cancel();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    final isUser = message.role == AssistantRole.user;
+    final isUser = widget.message.role == AssistantRole.user;
 
     if (isUser) {
       return Align(
@@ -605,7 +670,7 @@ class _MessageBubble extends StatelessWidget {
             border: Border.all(color: t.accent.withValues(alpha: 0.26)),
           ),
           child: Text(
-            message.content,
+            widget.message.content,
             style: AppTypography.body(t.textPrimary)
                 .copyWith(fontSize: 13.5, height: 1.5),
           ),
@@ -613,13 +678,14 @@ class _MessageBubble extends StatelessWidget {
       );
     }
 
-    final error = message.isError;
+    final error = widget.message.isError;
+    final pet = ref.watch(companionPetProvider);
 
     return Align(
       alignment: Alignment.centerLeft,
       child: Container(
-        margin: const EdgeInsets.only(bottom: 14, right: 26),
-        padding: const EdgeInsets.fromLTRB(15, 12, 15, 14),
+        margin: const EdgeInsets.only(bottom: 14, right: 20),
+        padding: const EdgeInsets.fromLTRB(14, 10, 15, 14),
         decoration: BoxDecoration(
           color: t.surface,
           borderRadius: const BorderRadius.only(
@@ -637,21 +703,38 @@ class _MessageBubble extends StatelessWidget {
           children: [
             Row(
               children: [
-                AiMark(size: 12, color: error ? t.danger : t.accent),
-                const SizedBox(width: 6),
-                Text(
-                  error ? 'LOCAL MODEL · ERROR' : 'LOCAL MODEL',
-                  style: AppTypography.technicalMono(
-                    error ? t.danger : t.textMuted,
-                    fontSize: 8.5,
-                    weight: FontWeight.w700,
-                  ).copyWith(letterSpacing: 1.0),
+                GestureDetector(
+                  onTap: () {
+                    Haptics.tap();
+                    setState(() => _anim = PetAnimState.jump);
+                  },
+                  child: PetSpriteView(
+                    assetPath: pet.assetPath,
+                    animState: error ? PetAnimState.tired : _anim,
+                    size: 32,
+                  ),
                 ),
-                if (modelLabel != null && modelLabel!.isNotEmpty) ...[
+                const SizedBox(width: 8),
+                Text(
+                  error
+                      ? '${pet.displayName.toUpperCase()} · ERROR'
+                      : (widget.isStreaming
+                            ? _streamWords[_wordIdx]
+                            : pet.displayName.toUpperCase()),
+                  style: AppTypography.technicalMono(
+                    error
+                        ? t.danger
+                        : (widget.isStreaming ? t.accent : t.textMuted),
+                    fontSize: 9.5,
+                    weight: FontWeight.w700,
+                  ).copyWith(letterSpacing: 0.8),
+                ),
+                if (widget.modelLabel != null &&
+                    widget.modelLabel!.isNotEmpty) ...[
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
-                      modelLabel!,
+                      '· ${widget.modelLabel!}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: AppTypography.caption(t.textMuted)
@@ -662,8 +745,11 @@ class _MessageBubble extends StatelessWidget {
                   const Spacer(),
               ],
             ),
-            const SizedBox(height: 9),
-            _ReplyBody(text: message.content, streaming: isStreaming),
+            const SizedBox(height: 8),
+            _ReplyBody(
+              text: widget.message.content,
+              streaming: widget.isStreaming,
+            ),
           ],
         ),
       ),
@@ -825,18 +911,60 @@ class _CursorState extends State<_Cursor> with SingleTickerProviderStateMixin {
   }
 }
 
-class _ThinkingBubble extends StatelessWidget {
+class _ThinkingBubble extends ConsumerStatefulWidget {
   const _ThinkingBubble();
+
+  @override
+  ConsumerState<_ThinkingBubble> createState() => _ThinkingBubbleState();
+}
+
+class _ThinkingBubbleState extends ConsumerState<_ThinkingBubble> {
+  static const List<String> _thinkingWords = [
+    'Cooking…',
+    'Focusing lens…',
+    'Staining slide…',
+    'Percolating…',
+    'Scanning hyphae…',
+    'Calibrating…',
+    'Pondering…',
+    'Synthesizing…',
+  ];
+
+  Timer? _timer;
+  int _idx = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(const Duration(milliseconds: 1600), (_) {
+      if (mounted) {
+        setState(() => _idx = (_idx + 1) % _thinkingWords.length);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
+    final pet = ref.watch(companionPetProvider);
+    final anim = switch (_idx % 4) {
+      0 => PetAnimState.inspect,
+      1 => PetAnimState.jog,
+      2 => PetAnimState.wave,
+      _ => PetAnimState.jump,
+    };
 
     return Align(
       alignment: Alignment.centerLeft,
       child: Container(
         margin: const EdgeInsets.only(bottom: 14),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         decoration: BoxDecoration(
           color: t.surface,
           borderRadius: BorderRadius.circular(18),
@@ -845,12 +973,12 @@ class _ThinkingBubble extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            AiMark(size: 16, color: t.accent),
-            const SizedBox(width: 9),
+            PetSpriteView(assetPath: pet.assetPath, animState: anim, size: 32),
+            const SizedBox(width: 10),
             Text(
-              'The colony is thinking…',
-              style: AppTypography.caption(t.textMuted)
-                  .copyWith(fontSize: 11.5),
+              _thinkingWords[_idx],
+              style: AppTypography.caption(t.accent)
+                  .copyWith(fontSize: 12, fontWeight: FontWeight.w600),
             ),
           ],
         ),
@@ -886,107 +1014,76 @@ class _Composer extends StatelessWidget {
     final canSend = hasText && !isStreaming;
     final keyboard = MediaQuery.viewInsetsOf(context).bottom;
 
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        Positioned(
-          left: -40,
-          right: -40,
-          bottom: 0,
-          height: 250,
-          child: IgnorePointer(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: RadialGradient(
-                  center: const Alignment(0, 1.05),
-                  radius: 1.0,
-                  colors: [
-                    t.accent.withValues(alpha: t.isDark ? 0.17 : 0.22),
-                    t.accent.withValues(alpha: 0.0),
-                  ],
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        14,
+        6,
+        14,
+        keyboard > 0 ? 10 : 14 + MediaQuery.paddingOf(context).bottom,
+      ),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(16, 6, 6, 6),
+        decoration: BoxDecoration(
+          color: t.surface,
+          borderRadius: BorderRadius.circular(28),
+          border: Border.all(color: t.inkBorder, width: 1.5),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: t.isDark ? 0.28 : 0.06),
+              blurRadius: 16,
+              offset: const Offset(0, 6),
+            ),
+          ],
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Expanded(
+              child: TextField(
+                controller: controller,
+                focusNode: focusNode,
+                minLines: 1,
+                maxLines: 5,
+                textInputAction: TextInputAction.send,
+                onChanged: (_) => onChanged(),
+                onSubmitted: (_) {
+                  if (canSend) onSend();
+                },
+                style: AppTypography.body(t.textPrimary)
+                    .copyWith(fontSize: 14.5, height: 1.45),
+                decoration: InputDecoration(
+                  filled: false,
+                  isDense: true,
+                  border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                  hintText: isStreaming
+                      ? 'Generating response…'
+                      : 'Ask Microtrace AI…',
+                  hintStyle: AppTypography.body(t.textMuted)
+                      .copyWith(fontSize: 14.5),
+                  contentPadding: const EdgeInsets.symmetric(vertical: 11),
                 ),
               ),
             ),
-          ),
+            const SizedBox(width: 8),
+            if (isStreaming)
+              _SendButton(
+                icon: Icons.stop_rounded,
+                enabled: true,
+                onTap: onStop,
+                enabledColor: t.danger,
+              )
+            else
+              _SendButton(
+                icon: Icons.arrow_upward_rounded,
+                enabled: canSend,
+                onTap: onSend,
+                enabledColor: t.accent,
+              ),
+          ],
         ),
-        Padding(
-          padding: EdgeInsets.fromLTRB(
-            14,
-            4,
-            14,
-            keyboard > 0 ? 10 : 12 + MediaQuery.paddingOf(context).bottom,
-          ),
-          child: Container(
-            padding: const EdgeInsets.fromLTRB(14, 7, 7, 7),
-            decoration: BoxDecoration(
-              color: t.surfaceHigh,
-              borderRadius: BorderRadius.circular(32),
-              border: Border.all(color: t.accent.withValues(alpha: 0.22)),
-              boxShadow: [
-                BoxShadow(
-                  color: t.accent.withValues(alpha: t.isDark ? 0.22 : 0.26),
-                  blurRadius: 56,
-                  spreadRadius: 6,
-                  offset: const Offset(0, 12),
-                ),
-                BoxShadow(
-                  color: t.accent.withValues(alpha: t.isDark ? 0.10 : 0.14),
-                  blurRadius: 110,
-                  spreadRadius: 34,
-                ),
-              ],
-            ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
-                  child: AiMark(size: 19, color: t.textMuted),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: TextField(
-                    controller: controller,
-                    focusNode: focusNode,
-                    minLines: 1,
-                    maxLines: 5,
-                    textInputAction: TextInputAction.send,
-                    onChanged: (_) => onChanged(),
-                    onSubmitted: (_) {
-                      if (canSend) onSend();
-                    },
-                    style: AppTypography.body(t.textPrimary)
-                        .copyWith(fontSize: 14, height: 1.45),
-                    decoration: InputDecoration(
-                      isDense: true,
-                      border: InputBorder.none,
-                      hintText: isStreaming ? 'Generating…' : 'Ask anything',
-                      hintStyle: AppTypography.body(t.textMuted)
-                          .copyWith(fontSize: 14),
-                      contentPadding: const EdgeInsets.symmetric(vertical: 13),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                if (isStreaming)
-                  _SendButton(
-                    icon: Icons.stop_rounded,
-                    enabled: true,
-                    onTap: onStop,
-                    enabledColor: t.danger,
-                  )
-                else
-                  _SendButton(
-                    icon: Icons.arrow_upward_rounded,
-                    enabled: canSend,
-                    onTap: onSend,
-                    enabledColor: t.accent,
-                  ),
-              ],
-            ),
-          ),
-        ),
-      ],
+      ),
     );
   }
 }

@@ -18,6 +18,7 @@ import '../../shared/services/storage_service.dart';
 import '../assistant/assistant_controller.dart';
 import '../../shared/models/assistant_settings.dart';
 import '../../shared/services/local_ai_service.dart';
+import '../../shared/services/on_device_llm_service.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -292,7 +293,38 @@ class _SettingsBody extends ConsumerWidget {
               ),
               const SizedBox(height: 14),
               OutlinedButton(
-                onPressed: () {
+                onPressed: () async {
+                  final t = context.tokens;
+                  final confirmed = await showDialog<bool>(
+                    context: context,
+                    useRootNavigator: true,
+                    builder: (dialogCtx) => AlertDialog(
+                      backgroundColor: t.surface,
+                      title: Text(
+                        'Purge report cache?',
+                        style: AppTypography.title(t.textPrimary),
+                      ),
+                      content: Text(
+                        'This will permanently delete exported PDF reports (${Formatters.formatBytes(storage.reportsBytes)}) from local cache. This action cannot be undone.',
+                        style: AppTypography.body(t.textSecondary),
+                      ),
+                      actions: [
+                        TextButton(
+                          onPressed: () => Navigator.of(dialogCtx).pop(false),
+                          child: const Text('Cancel'),
+                        ),
+                        FilledButton(
+                          style: FilledButton.styleFrom(
+                            backgroundColor: t.danger,
+                            foregroundColor: Colors.white,
+                          ),
+                          onPressed: () => Navigator.of(dialogCtx).pop(true),
+                          child: const Text('Purge Cache'),
+                        ),
+                      ],
+                    ),
+                  );
+                  if (confirmed != true || !context.mounted) return;
                   ref.read(storageServiceProvider.notifier).clearReportsCache();
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(
@@ -589,12 +621,14 @@ class _LocalAiSettingsCardState extends ConsumerState<LocalAiSettingsCard> {
     super.dispose();
   }
 
-  AssistantSettings get _current => AssistantSettings(
-    baseUrl: AssistantSettings.normalizeBaseUrl(_baseUrl.text),
-    model: _model.text.trim(),
-    apiKey: _apiKey.text.trim(),
-    temperature: ref.read(assistantSettingsProvider).temperature,
-  );
+  AssistantSettings get _current {
+    final existing = ref.read(assistantSettingsProvider);
+    return existing.copyWith(
+      baseUrl: AssistantSettings.normalizeBaseUrl(_baseUrl.text),
+      model: _model.text.trim(),
+      apiKey: _apiKey.text.trim(),
+    );
+  }
 
   Future<void> _persist({bool haptic = true}) async {
     await ref.read(assistantSettingsProvider.notifier).update(_current);
@@ -638,6 +672,10 @@ class _LocalAiSettingsCardState extends ConsumerState<LocalAiSettingsCard> {
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
+    final settings = ref.watch(assistantSettingsProvider);
+    final mgrState = ref.watch(onDeviceModelManagerProvider);
+    final mgr = ref.read(onDeviceModelManagerProvider.notifier);
+    final isOnDevice = settings.backendMode == AiBackendMode.onDevice;
 
     return ScientificCard(
       padding: const EdgeInsets.all(16),
@@ -655,7 +693,9 @@ class _LocalAiSettingsCardState extends ConsumerState<LocalAiSettingsCard> {
                   border: Border.all(color: t.accent.withValues(alpha: 0.22)),
                 ),
                 child: Icon(
-                  Icons.auto_awesome_outlined,
+                  isOnDevice
+                      ? Icons.memory_rounded
+                      : Icons.auto_awesome_outlined,
                   size: 17,
                   color: t.accent,
                 ),
@@ -666,12 +706,16 @@ class _LocalAiSettingsCardState extends ConsumerState<LocalAiSettingsCard> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'On-device model server',
+                      isOnDevice
+                          ? 'Built-in On-Device AI'
+                          : 'External Model Server',
                       style: AppTypography.bodyMedium(t.textPrimary)
                           .copyWith(fontSize: 13),
                     ),
                     Text(
-                      'Clearport / llama.cpp · OpenAI-compatible',
+                      isOnDevice
+                          ? 'Runs .gguf models directly inside Microtrace'
+                          : 'Clearport / llama.cpp · OpenAI-compatible',
                       style: AppTypography.caption(t.textMuted)
                           .copyWith(fontSize: 10.5),
                     ),
@@ -680,77 +724,264 @@ class _LocalAiSettingsCardState extends ConsumerState<LocalAiSettingsCard> {
               ),
             ],
           ),
-          const SizedBox(height: 14),
-          _field(
-            label: 'Base URL',
-            controller: _baseUrl,
-            hint: AssistantSettings.defaultBaseUrl,
-            keyboardType: TextInputType.url,
-            onSubmitted: (_) => _persist(),
-          ),
-          const SizedBox(height: 10),
-          _field(
-            label: 'Model ID',
-            controller: _model,
-            hint: 'Leave empty to use the loaded model',
-            onSubmitted: (_) => _persist(),
-          ),
-          const SizedBox(height: 10),
-          _field(
-            label: 'API key (optional)',
-            controller: _apiKey,
-            hint: 'Only if your server requires one',
-            obscure: _obscure,
-            onSubmitted: (_) => _persist(),
-            suffix: IconButton(
-              tooltip: _obscure ? 'Show key' : 'Hide key',
-              icon: Icon(
-                _obscure
-                    ? Icons.visibility_outlined
-                    : Icons.visibility_off_outlined,
-                size: 17,
-                color: t.textMuted,
-              ),
-              onPressed: () => setState(() => _obscure = !_obscure),
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.all(4),
+            decoration: BoxDecoration(
+              color: t.surfaceHigh,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: t.border),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: _BackendModeTab(
+                    label: 'On-Device GGUF',
+                    selected: isOnDevice,
+                    onTap: () {
+                      Haptics.select();
+                      ref
+                          .read(assistantSettingsProvider.notifier)
+                          .update(
+                            settings.copyWith(
+                              backendMode: AiBackendMode.onDevice,
+                            ),
+                          );
+                    },
+                  ),
+                ),
+                Expanded(
+                  child: _BackendModeTab(
+                    label: 'External Server',
+                    selected: !isOnDevice,
+                    onTap: () {
+                      Haptics.select();
+                      ref
+                          .read(assistantSettingsProvider.notifier)
+                          .update(
+                            settings.copyWith(
+                              backendMode: AiBackendMode.externalServer,
+                            ),
+                          );
+                    },
+                  ),
+                ),
+              ],
             ),
           ),
           const SizedBox(height: 14),
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: _testing ? null : _test,
-                  icon: _testing
-                      ? SizedBox(
-                          width: 13,
-                          height: 13,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 1.8,
-                            valueColor: AlwaysStoppedAnimation(t.accent),
-                          ),
-                        )
-                      : Icon(
-                          Icons.bolt_outlined,
-                          size: 16,
-                          color: t.textPrimary,
-                        ),
-                  label: Text(_testing ? 'TESTING…' : 'TEST CONNECTION'),
+          if (isOnDevice) ...[
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'DETECTED MODELS',
+                  style: AppTypography.technicalMono(
+                    t.textMuted,
+                    fontSize: 10,
+                    weight: FontWeight.w700,
+                  ),
+                ),
+                if (mgrState.isScanning)
+                  Text(
+                    'Scanning…',
+                    style: AppTypography.caption(t.accent)
+                        .copyWith(fontSize: 10, fontWeight: FontWeight.w600),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            if (mgrState.installedModels.isEmpty)
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: t.surfaceHigh,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: t.border),
+                ),
+                child: Text(
+                  'No .gguf model found on your phone yet. Pick an existing file or download one below.',
+                  style: AppTypography.caption(t.textSecondary),
+                ),
+              )
+            else
+              for (final model in mgrState.installedModels)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: _InstalledModelTile(
+                    model: model,
+                    selected: settings.localModelPath == model.path,
+                    onSelect: () {
+                      Haptics.select();
+                      mgr.selectModel(model.path);
+                    },
+                    onDelete: model.inAppVault
+                        ? () async {
+                            Haptics.tap();
+                            final confirmed = await showDialog<bool>(
+                              context: context,
+                              useRootNavigator: true,
+                              builder: (dialogCtx) => AlertDialog(
+                                backgroundColor: t.surface,
+                                title: Text(
+                                  'Delete model?',
+                                  style: AppTypography.title(t.textPrimary),
+                                ),
+                                content: Text(
+                                  'Remove ${model.name} (${model.sizeLabel}) from device storage? You will need to re-download it to use it again.',
+                                  style: AppTypography.body(t.textSecondary),
+                                ),
+                                actions: [
+                                  TextButton(
+                                    onPressed: () =>
+                                        Navigator.of(dialogCtx).pop(false),
+                                    child: const Text('Cancel'),
+                                  ),
+                                  FilledButton(
+                                    style: FilledButton.styleFrom(
+                                      backgroundColor: t.danger,
+                                      foregroundColor: Colors.white,
+                                    ),
+                                    onPressed: () =>
+                                        Navigator.of(dialogCtx).pop(true),
+                                    child: const Text('Delete'),
+                                  ),
+                                ],
+                              ),
+                            );
+                            if (confirmed == true) {
+                              mgr.deleteModel(model);
+                            }
+                          }
+                        : null,
+                  ),
+                ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: mgrState.isScanning ? null : mgr.scanForModels,
+                    icon: const Icon(Icons.radar_rounded, size: 16),
+                    label: const Text('Scan Phone'),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: mgr.importFromFilePicker,
+                    icon: const Icon(Icons.folder_open_rounded, size: 16),
+                    label: const Text('Pick .gguf'),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            Text(
+              'DOWNLOAD READY-TO-RUN MODELS',
+              style: AppTypography.technicalMono(
+                t.textMuted,
+                fontSize: 10,
+                weight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 8),
+            for (final curated in kCuratedOnDeviceModels)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: _CuratedModelTile(
+                  model: curated,
+                  isInstalled: mgrState.installedModels.any(
+                    (m) => m.name == curated.fileName,
+                  ),
+                  isDownloading: mgrState.downloadingModelId == curated.id,
+                  progress: mgrState.downloadProgress,
+                  downloadedBytes: mgrState.downloadedBytes,
+                  totalBytes: mgrState.totalBytes,
+                  busyOther:
+                      mgrState.isDownloading &&
+                      mgrState.downloadingModelId != curated.id,
+                  onDownload: () => mgr.downloadModel(curated),
+                  onCancel: mgr.cancelDownload,
                 ),
               ),
-              const SizedBox(width: 8),
-              TextButton(
-                onPressed: _resetDefaults,
-                style: TextButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(horizontal: 10),
-                  minimumSize: const Size(0, 38),
-                ),
-                child: const Text('RESET'),
-              ),
+            if (mgrState.error != null) ...[
+              const SizedBox(height: 6),
+              Text(mgrState.error!, style: AppTypography.caption(t.danger)),
             ],
-          ),
-          if (_result != null) ...[
-            const SizedBox(height: 12),
-            _resultBlock(t, _result!),
+          ] else ...[
+            _field(
+              label: 'Base URL',
+              controller: _baseUrl,
+              hint: AssistantSettings.defaultBaseUrl,
+              keyboardType: TextInputType.url,
+              onSubmitted: (_) => _persist(),
+            ),
+            const SizedBox(height: 10),
+            _field(
+              label: 'Model ID',
+              controller: _model,
+              hint: 'Leave empty to use the loaded model',
+              onSubmitted: (_) => _persist(),
+            ),
+            const SizedBox(height: 10),
+            _field(
+              label: 'API key (optional)',
+              controller: _apiKey,
+              hint: 'Only if your server requires one',
+              obscure: _obscure,
+              onSubmitted: (_) => _persist(),
+              suffix: IconButton(
+                tooltip: _obscure ? 'Show key' : 'Hide key',
+                icon: Icon(
+                  _obscure
+                      ? Icons.visibility_outlined
+                      : Icons.visibility_off_outlined,
+                  size: 17,
+                  color: t.textMuted,
+                ),
+                onPressed: () => setState(() => _obscure = !_obscure),
+              ),
+            ),
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: _testing ? null : _test,
+                    icon: _testing
+                        ? SizedBox(
+                            width: 13,
+                            height: 13,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 1.8,
+                              valueColor: AlwaysStoppedAnimation(t.accent),
+                            ),
+                          )
+                        : Icon(
+                            Icons.bolt_outlined,
+                            size: 16,
+                            color: t.textPrimary,
+                          ),
+                    label: Text(_testing ? 'TESTING…' : 'TEST CONNECTION'),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                TextButton(
+                  onPressed: _resetDefaults,
+                  style: TextButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    minimumSize: const Size(0, 38),
+                  ),
+                  child: const Text('RESET'),
+                ),
+              ],
+            ),
+            if (_result != null) ...[
+              const SizedBox(height: 12),
+              _resultBlock(t, _result!),
+            ],
           ],
         ],
       ),
@@ -983,6 +1214,223 @@ class _CompanionPickerCard extends StatelessWidget {
             );
           },
         ),
+      ),
+    );
+  }
+}
+
+class _BackendModeTab extends StatelessWidget {
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _BackendModeTab({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(9),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        decoration: BoxDecoration(
+          color: selected ? t.surface : Colors.transparent,
+          borderRadius: BorderRadius.circular(9),
+          border: selected ? Border.all(color: t.accent, width: 1.2) : null,
+        ),
+        child: Text(
+          label,
+          textAlign: TextAlign.center,
+          style: AppTypography.caption(selected ? t.accent : t.textSecondary)
+              .copyWith(
+                fontSize: 11.5,
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+              ),
+        ),
+      ),
+    );
+  }
+}
+
+class _InstalledModelTile extends StatelessWidget {
+  final LocalGgufModel model;
+  final bool selected;
+  final VoidCallback onSelect;
+  final VoidCallback? onDelete;
+
+  const _InstalledModelTile({
+    required this.model,
+    required this.selected,
+    required this.onSelect,
+    this.onDelete,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    return InkWell(
+      onTap: onSelect,
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: BoxDecoration(
+          color: selected ? t.accent.withValues(alpha: 0.10) : t.surfaceHigh,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: selected ? t.accent : t.border,
+            width: selected ? 1.4 : 1,
+          ),
+        ),
+        child: Row(
+          children: [
+            Icon(
+              selected
+                  ? Icons.radio_button_checked_rounded
+                  : Icons.radio_button_off_rounded,
+              size: 18,
+              color: selected ? t.accent : t.textMuted,
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    model.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.bodyMedium(t.textPrimary)
+                        .copyWith(fontSize: 12.5),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    '${model.sizeLabel} · ${model.sourceLabel}',
+                    style: AppTypography.caption(t.textMuted)
+                        .copyWith(fontSize: 10.5),
+                  ),
+                ],
+              ),
+            ),
+            if (onDelete != null)
+              IconButton(
+                tooltip: 'Delete model',
+                onPressed: onDelete,
+                icon: Icon(
+                  Icons.delete_outline_rounded,
+                  size: 18,
+                  color: t.danger,
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _CuratedModelTile extends StatelessWidget {
+  final CuratedOnDeviceModel model;
+  final bool isInstalled;
+  final bool isDownloading;
+  final double progress;
+  final int downloadedBytes;
+  final int totalBytes;
+  final bool busyOther;
+  final VoidCallback onDownload;
+  final VoidCallback onCancel;
+
+  const _CuratedModelTile({
+    required this.model,
+    required this.isInstalled,
+    required this.isDownloading,
+    required this.progress,
+    required this.downloadedBytes,
+    required this.totalBytes,
+    required this.busyOther,
+    required this.onDownload,
+    required this.onCancel,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final pct = (progress * 100).round();
+    final dlMb = (downloadedBytes / (1024 * 1024)).toStringAsFixed(0);
+    final totalMb = (totalBytes / (1024 * 1024)).toStringAsFixed(0);
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: t.surfaceHigh,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: t.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      model.name,
+                      style: AppTypography.bodyMedium(t.textPrimary)
+                          .copyWith(fontSize: 12.5),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '${model.sizeLabel} · ${model.subtitle}',
+                      style: AppTypography.caption(t.textMuted)
+                          .copyWith(fontSize: 10.5),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              if (isInstalled)
+                Icon(Icons.check_circle_rounded, size: 20, color: t.success)
+              else if (isDownloading)
+                TextButton(
+                  onPressed: onCancel,
+                  child: Text('Cancel', style: TextStyle(color: t.danger)),
+                )
+              else
+                OutlinedButton(
+                  onPressed: busyOther ? null : onDownload,
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(0, 32),
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                  ),
+                  child: const Text('Get'),
+                ),
+            ],
+          ),
+          if (isDownloading) ...[
+            const SizedBox(height: 8),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(99),
+              child: LinearProgressIndicator(
+                value: progress > 0 ? progress : null,
+                minHeight: 5,
+                backgroundColor: t.surface,
+                valueColor: AlwaysStoppedAnimation(t.accent),
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              '$pct% ($dlMb / $totalMb MB)',
+              style: AppTypography.technicalMono(t.textMuted, fontSize: 10),
+            ),
+          ],
+        ],
       ),
     );
   }

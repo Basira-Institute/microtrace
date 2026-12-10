@@ -353,23 +353,10 @@ class _AiCompanionAvatarState extends ConsumerState<AiCompanionAvatar> {
               children: [
                 Transform.translate(
                   offset: Offset(_xOffset, 0),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      PetSpriteView(
-                        assetPath: pet.assetPath,
-                        animState: _anim,
-                        size: widget.size,
-                      ),
-                      Container(
-                        width: widget.size * 0.56,
-                        height: 6,
-                        decoration: BoxDecoration(
-                          color: t.accent.withValues(alpha: 0.16),
-                          borderRadius: BorderRadius.circular(99),
-                        ),
-                      ),
-                    ],
+                  child: PetSpriteView(
+                    assetPath: pet.assetPath,
+                    animState: _anim,
+                    size: widget.size,
                   ),
                 ),
               ],

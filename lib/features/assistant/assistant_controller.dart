@@ -7,6 +7,7 @@ import '../../core/utils/haptics.dart';
 import '../../shared/models/assistant_message.dart';
 import '../../shared/models/assistant_settings.dart';
 import '../../shared/services/local_ai_service.dart';
+import '../../shared/services/on_device_llm_service.dart';
 
 final assistantSettingsProvider =
     NotifierProvider<AssistantSettingsNotifier, AssistantSettings>(
@@ -107,7 +108,18 @@ Rules:
       status: const AiStatus(health: AiHealth.checking),
       clearError: true,
     );
-    final settings = ref.read(assistantSettingsProvider);
+    var settings = ref.read(assistantSettingsProvider);
+    if (settings.backendMode == AiBackendMode.onDevice) {
+      if (settings.localModelPath.isEmpty) {
+        await ref.read(onDeviceModelManagerProvider.notifier).scanForModels();
+        settings = ref.read(assistantSettingsProvider);
+      }
+      final status = await ref
+          .read(onDeviceLlmEngineProvider)
+          .checkStatus(settings.localModelPath);
+      state = state.copyWith(status: status);
+      return;
+    }
     final status = await LocalAiService(settings).checkStatus();
     state = state.copyWith(status: status);
   }
@@ -154,20 +166,45 @@ Rules:
         : '$_baseInstructions\nSESSION CONTEXT (verified app data):\n${context.trim()}';
 
     try {
-      await LocalAiService(settings).streamChat(
-        messages: history,
-        systemPrompt: systemPrompt,
-        token: token,
-        onDelta: (delta) {
-          final messages = List<AssistantMessage>.from(state.messages);
-          if (messages.isEmpty) return;
-          final last = messages.last;
-          messages[messages.length - 1] = last.copyWith(
-            content: '${last.content}$delta',
-          );
-          state = state.copyWith(messages: messages);
-        },
+      final userMessage = AssistantMessage(
+        role: AssistantRole.user,
+        content: trimmed,
       );
+      if (settings.backendMode == AiBackendMode.onDevice) {
+        await ref
+            .read(onDeviceLlmEngineProvider)
+            .streamChat(
+              modelPath: settings.localModelPath,
+              messages: [...history, userMessage],
+              systemPrompt: systemPrompt,
+              temperature: settings.temperature,
+              token: token,
+              onDelta: (delta) {
+                final messages = List<AssistantMessage>.from(state.messages);
+                if (messages.isEmpty) return;
+                final last = messages.last;
+                messages[messages.length - 1] = last.copyWith(
+                  content: '${last.content}$delta',
+                );
+                state = state.copyWith(messages: messages);
+              },
+            );
+      } else {
+        await LocalAiService(settings).streamChat(
+          messages: history,
+          systemPrompt: systemPrompt,
+          token: token,
+          onDelta: (delta) {
+            final messages = List<AssistantMessage>.from(state.messages);
+            if (messages.isEmpty) return;
+            final last = messages.last;
+            messages[messages.length - 1] = last.copyWith(
+              content: '${last.content}$delta',
+            );
+            state = state.copyWith(messages: messages);
+          },
+        );
+      }
 
       final messages = List<AssistantMessage>.from(state.messages);
       if (messages.isNotEmpty && messages.last.content.trim().isEmpty) {
@@ -200,6 +237,7 @@ Rules:
         isError: true,
       );
     }
+    final settings = ref.read(assistantSettingsProvider);
     state = state.copyWith(
       messages: messages,
       isStreaming: false,
@@ -207,7 +245,9 @@ Rules:
       status: AiStatus(
         health: AiHealth.offline,
         message: state.status.message,
-        hint: 'Start the model with `clearport start` in Termux, then retry.',
+        hint: settings.backendMode == AiBackendMode.onDevice
+            ? 'Download or pick a .gguf model in Settings, then retry.'
+            : 'Start the model with `clearport start` in Termux, then retry.',
       ),
     );
   }
